@@ -1,14 +1,15 @@
-
 import React, { useState } from 'react';
 import { Search, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import StudioCard from '@/components/StudioCard';
+import GymDetails from '@/components/GymDetails';
 import NavigationBar from '@/components/NavigationBar';
 
 const Studios = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedStudio, setSelectedStudio] = useState(null);
 
   const categories = ['All', 'Yoga', 'Spin', 'MMA', 'Zumba', 'Gym', 'Pilates', 'Boxing'];
 
@@ -23,7 +24,17 @@ const Studios = () => {
       distance: '0.5 km',
       nextClass: '6:00 PM',
       amenities: ['Mats Provided', 'Showers', 'Parking'],
-      price: 'Included in plan'
+      price: 'Included in plan',
+      address: '123 Wellness Street, Downtown District, City 12345',
+      phone: '+1 (555) 123-4567',
+      hours: 'Mon-Sun: 5:00 AM - 10:00 PM',
+      description: 'A tranquil yoga studio focusing on mindfulness and flexibility. Our experienced instructors guide you through various yoga styles from gentle Hatha to dynamic Vinyasa flow.',
+      features: ['Mats Provided', 'Showers', 'Parking', 'WiFi', 'Lockers', 'Air Conditioning'],
+      availableSlots: [
+        { time: '6:00 PM', className: 'Vinyasa Flow', instructor: 'Sarah Johnson', spotsLeft: 8, duration: '60 min' },
+        { time: '7:30 PM', className: 'Gentle Hatha', instructor: 'Michael Chen', spotsLeft: 12, duration: '75 min' },
+        { time: '9:00 PM', className: 'Restorative Yoga', instructor: 'Emma Wilson', spotsLeft: 5, duration: '90 min' }
+      ]
     },
     {
       id: 2,
@@ -35,7 +46,16 @@ const Studios = () => {
       distance: '1.2 km',
       nextClass: '7:30 PM',
       amenities: ['Towels', 'Water', 'Lockers'],
-      price: 'Included in plan'
+      price: 'Included in plan',
+      address: '456 Energy Avenue, Midtown Plaza, City 12345',
+      phone: '+1 (555) 234-5678',
+      hours: 'Mon-Fri: 5:30 AM - 9:00 PM, Sat-Sun: 7:00 AM - 8:00 PM',
+      description: 'High-energy spin classes with premium bikes and immersive lighting. Get your cardio fix with our motivating instructors and heart-pumping playlists.',
+      features: ['Premium Bikes', 'Towels', 'Water', 'Sound System', 'Lockers', 'Showers'],
+      availableSlots: [
+        { time: '7:30 PM', className: 'HIIT Cycle', instructor: 'Alex Rodriguez', spotsLeft: 3, duration: '45 min' },
+        { time: '8:30 PM', className: 'Endurance Ride', instructor: 'Jessica Lee', spotsLeft: 7, duration: '60 min' }
+      ]
     },
     {
       id: 3,
@@ -94,6 +114,10 @@ const Studios = () => {
     return matchesCategory && matchesSearch;
   });
 
+  const handleStudioClick = (studio) => {
+    setSelectedStudio(studio);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <NavigationBar />
@@ -129,7 +153,9 @@ const Studios = () => {
         {/* Studios Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredStudios.map((studio) => (
-            <StudioCard key={studio.id} studio={studio} />
+            <div key={studio.id} onClick={() => handleStudioClick(studio)}>
+              <StudioCard studio={studio} />
+            </div>
           ))}
         </div>
 
@@ -139,6 +165,14 @@ const Studios = () => {
           </div>
         )}
       </div>
+
+      {/* Detailed Studio View */}
+      {selectedStudio && (
+        <GymDetails 
+          studio={selectedStudio} 
+          onClose={() => setSelectedStudio(null)} 
+        />
+      )}
     </div>
   );
 };

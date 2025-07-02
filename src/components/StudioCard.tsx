@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Clock, Users } from 'lucide-react';
+import { MapPin, Star, Clock, Users, ChevronRight } from 'lucide-react';
 
 interface Studio {
   id: number;
@@ -24,7 +24,7 @@ interface StudioCardProps {
 
 const StudioCard = ({ studio }: StudioCardProps) => {
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-all duration-300 group cursor-pointer">
+    <Card className="overflow-hidden hover:shadow-lg transition-all duration-300 group cursor-pointer border-2 hover:border-primary/20">
       <div className="relative">
         <img
           src={studio.image}
@@ -37,6 +37,9 @@ const StudioCard = ({ studio }: StudioCardProps) => {
         <div className="absolute top-3 right-3 bg-white/90 rounded-full px-2 py-1 flex items-center space-x-1">
           <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
           <span className="text-xs font-medium">{studio.rating}</span>
+        </div>
+        <div className="absolute bottom-3 right-3 bg-primary/80 text-white rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <ChevronRight className="h-4 w-4" />
         </div>
       </div>
       
@@ -70,9 +73,9 @@ const StudioCard = ({ studio }: StudioCardProps) => {
         
         <div className="flex items-center justify-between">
           <span className="font-semibold text-primary">{studio.price}</span>
-          <Button size="sm" className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">
-            Book Now
-          </Button>
+          <div className="text-sm text-muted-foreground group-hover:text-primary transition-colors">
+            Click for details →
+          </div>
         </div>
       </CardContent>
     </Card>
