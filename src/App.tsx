@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Studios from "./pages/Studios";
 import Classes from "./pages/Classes";
+import QRCodes from "./pages/QRCodes";
 import Plans from "./pages/Plans";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/studios" element={<Studios />} />
           <Route path="/classes" element={<Classes />} />
+          <Route path="/qr-codes" element={<QRCodes />} />
           <Route path="/plans" element={<Plans />} />
           <Route path="/profile" element={<Profile />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

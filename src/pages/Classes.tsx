@@ -1,14 +1,18 @@
 
 import React, { useState } from 'react';
-import { Calendar, Clock, MapPin, Users } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
 import NavigationBar from '@/components/NavigationBar';
 
 const Classes = () => {
   const [selectedDate, setSelectedDate] = useState('today');
-  const [selectedTime, setSelectedTime] = useState('all');
+  const [bookedClasses, setBookedClasses] = useState<number[]>([]);
+  const { toast } = useToast();
+  const navigate = useNavigate();
 
   const upcomingClasses = [
     {
@@ -78,17 +82,46 @@ const Classes = () => {
     }
   ];
 
-  const handleBookClass = (classId: number) => {
-    console.log('Booking class:', classId);
-    // This would navigate to booking confirmation in a real app
+  const handleBookClass = (classId: number, className: string) => {
+    if (bookedClasses.includes(classId)) {
+      toast({
+        title: "Already Booked",
+        description: "You've already booked this class. Check your QR codes!",
+      });
+      return;
+    }
+
+    setBookedClasses(prev => [...prev, classId]);
+    
+    toast({
+      title: "Class Booked Successfully! 🎉",
+      description: `${className} has been added to your schedule. Your QR code is ready!`,
+    });
+
+    // Auto-navigate to QR tab after successful booking
+    setTimeout(() => {
+      navigate('/qr-codes');
+    }, 2000);
   };
+
+  const isBooked = (classId: number) => bookedClasses.includes(classId);
 
   return (
     <div className="min-h-screen bg-background">
       <NavigationBar />
       
       <div className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-8">Upcoming Classes</h1>
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold">Upcoming Classes</h1>
+          <Button
+            onClick={() => navigate('/qr-codes')}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <QrCode className="h-4 w-4" />
+            My QR Codes
+          </Button>
+        </div>
         
         {/* Filters */}
         <div className="flex flex-wrap gap-4 mb-8">
@@ -126,7 +159,12 @@ const Classes = () => {
                       {classItem.studio}
                     </CardDescription>
                   </div>
-                  <Badge variant="secondary">{classItem.category}</Badge>
+                  <div className="flex gap-2">
+                    <Badge variant="secondary">{classItem.category}</Badge>
+                    {isBooked(classItem.id) && (
+                      <Badge className="bg-green-500">Booked ✓</Badge>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               
@@ -153,10 +191,15 @@ const Classes = () => {
                     {classItem.spotsLeft}/{classItem.totalSpots} spots available
                   </div>
                   <Button 
-                    onClick={() => handleBookClass(classItem.id)}
-                    className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                    onClick={() => handleBookClass(classItem.id, classItem.name)}
+                    disabled={isBooked(classItem.id)}
+                    className={`${
+                      isBooked(classItem.id) 
+                        ? 'bg-green-500 hover:bg-green-600' 
+                        : 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700'
+                    }`}
                   >
-                    Book Class
+                    {isBooked(classItem.id) ? 'Booked ✓' : 'Book Class'}
                   </Button>
                 </div>
               </CardContent>

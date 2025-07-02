@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { User } from 'lucide-react';
+import { User, QrCode } from 'lucide-react';
 
 const NavigationBar = () => {
   const location = useLocation();
@@ -41,6 +41,16 @@ const NavigationBar = () => {
                 Classes
               </Link>
               <Link 
+                to="/qr-codes" 
+                className={`transition-colors ${
+                  isActive('/qr-codes') 
+                    ? 'text-primary font-medium' 
+                    : 'text-muted-foreground hover:text-primary'
+                }`}
+              >
+                QR Codes
+              </Link>
+              <Link 
                 to="/plans" 
                 className={`transition-colors ${
                   isActive('/plans') 
@@ -54,10 +64,16 @@ const NavigationBar = () => {
           </div>
           
           <div className="flex items-center space-x-4">
+            <Link to="/qr-codes">
+              <Button variant="ghost" size="sm">
+                <QrCode className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">My QR</span>
+              </Button>
+            </Link>
             <Link to="/profile">
               <Button variant="ghost" size="sm">
                 <User className="h-4 w-4 mr-2" />
-                Profile
+                <span className="hidden sm:inline">Profile</span>
               </Button>
             </Link>
             <Button size="sm" className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">

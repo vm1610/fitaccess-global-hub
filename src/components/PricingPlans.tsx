@@ -9,51 +9,53 @@ const PricingPlans = () => {
   const plans = [
     {
       name: 'Starter',
-      price: 29,
+      price: 19,
       period: 'month',
-      description: 'Perfect for occasional workouts',
-      sessions: '4 sessions',
+      description: 'Perfect for light fitness routines',
+      sessions: '8 visits',
       popular: false,
       features: [
-        '4 studio visits per month',
-        'Access to 1000+ studios',
-        'Mobile app access',
+        '8 gym visits per month',
+        'Access to 10,000+ gyms worldwide',
+        'Mobile app with QR access',
         'Basic customer support',
         'Class booking up to 24hrs ahead'
       ]
     },
     {
-      name: 'Explorer',
-      price: 59,
+      name: 'Regular',
+      price: 39,
       period: 'month',
-      description: 'Great for regular fitness enthusiasts',
-      sessions: '8 sessions',
+      description: 'Ideal for consistent gym-goers',
+      sessions: '27 visits',
       popular: true,
       features: [
-        '8 studio visits per month',
-        'Access to 1000+ studios',
-        'Mobile app access',
+        '27 gym visits per month',
+        'Access to 10,000+ gyms worldwide',
+        'Dynamic QR code system',
         'Priority customer support',
         'Class booking up to 7 days ahead',
-        'Guest pass (1 per month)'
+        'Guest pass (2 per month)',
+        'Workout tracking & analytics'
       ]
     },
     {
       name: 'Unlimited',
-      price: 99,
+      price: 79,
       period: 'month',
       description: 'For the ultimate fitness lifestyle',
       sessions: 'Unlimited',
       popular: false,
       features: [
-        'Unlimited studio visits',
-        'Access to 1000+ studios worldwide',
-        'Mobile app access',
+        'Unlimited gym visits',
+        'Access to 10,000+ gyms worldwide',
+        'Premium QR code features',
         '24/7 premium support',
         'Class booking up to 30 days ahead',
-        'Guest passes (3 per month)',
+        'Guest passes (5 per month)',
         'Exclusive workshops & events',
-        'Personal workout analytics'
+        'Personal trainer consultations',
+        'Advanced workout analytics'
       ]
     }
   ];
