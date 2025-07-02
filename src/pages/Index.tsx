@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Search, MapPin, Star, Clock, Users, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,6 +98,14 @@ const Index = () => {
           {featuredStudios.map((studio) => (
             <StudioCard key={studio.id} studio={studio} />
           ))}
+        </div>
+
+        <div className="text-center">
+          <Link to="/studios">
+            <Button size="lg" variant="outline" className="px-8">
+              View All Studios
+            </Button>
+          </Link>
         </div>
       </div>
 
