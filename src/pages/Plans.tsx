@@ -2,6 +2,8 @@
 import React from 'react';
 import NavigationBar from '@/components/NavigationBar';
 import PricingPlans from '@/components/PricingPlans';
+import HowItWorksDemo from '@/components/HowItWorksDemo';
+import AffordablePricing from '@/components/AffordablePricing';
 
 const Plans = () => {
   return (
@@ -17,12 +19,28 @@ const Plans = () => {
         </div>
         
         <PricingPlans />
-        
-        {/* FAQ Section */}
-        <div className="mt-16 max-w-3xl mx-auto">
+      </div>
+
+      <HowItWorksDemo />
+      
+      <AffordablePricing />
+      
+      {/* FAQ Section */}
+      <div className="container mx-auto px-4 py-16">
+        <div className="max-w-3xl mx-auto">
           <h2 className="text-2xl font-bold text-center mb-8">Frequently Asked Questions</h2>
           
           <div className="space-y-6">
+            <div>
+              <h3 className="font-semibold mb-2">Do gyms have capacity limits?</h3>
+              <p className="text-muted-foreground">No! Our partner gyms accept unlimited FitAccess members. You'll never be turned away due to capacity - just walk in and work out.</p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-2">How do I access a gym?</h3>
+              <p className="text-muted-foreground">Simply open the app, find a nearby gym, generate your QR code, and show it at the front desk. The whole process takes less than 30 seconds.</p>
+            </div>
+            
             <div>
               <h3 className="font-semibold mb-2">Can I change my plan anytime?</h3>
               <p className="text-muted-foreground">Yes! You can upgrade or downgrade your plan at any time. Changes take effect at your next billing cycle.</p>
