@@ -19,7 +19,7 @@ const Studios = () => {
       name: 'ZenFlow Yoga Studio',
       category: 'Yoga',
       rating: 4.8,
-      image: 'https://images.unsplash.com/photo-1506629905607-ce155debf49d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+      image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
       location: 'Downtown',
       distance: '0.5 km',
       nextClass: '6:00 PM',
