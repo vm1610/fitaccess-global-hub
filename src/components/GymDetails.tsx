@@ -1,9 +1,11 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Clock, Phone, Wifi, Car, Users, Dumbbell, Shower, Lock } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MapPin, Star, Clock, Phone, Wifi, Car, Users, Dumbbell, Lock, Droplets } from 'lucide-react';
 
 interface GymDetailsProps {
   studio: {
@@ -27,26 +29,67 @@ interface GymDetailsProps {
       instructor: string;
       spotsLeft: number;
       duration: string;
+      date?: string;
     }[];
+    weeklySchedule?: {
+      [key: string]: {
+        time: string;
+        className: string;
+        instructor: string;
+        spotsLeft: number;
+        duration: string;
+      }[];
+    };
   };
   onClose: () => void;
 }
 
 const GymDetails = ({ studio, onClose }: GymDetailsProps) => {
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [bookedClasses, setBookedClasses] = useState<string[]>([]);
+
   const getAmenityIcon = (amenity: string) => {
     switch (amenity.toLowerCase()) {
       case 'wifi': return <Wifi className="h-4 w-4" />;
       case 'parking': return <Car className="h-4 w-4" />;
-      case 'showers': return <Shower className="h-4 w-4" />;
+      case 'showers': return <Droplets className="h-4 w-4" />;
       case 'lockers': return <Lock className="h-4 w-4" />;
       case 'equipment': return <Dumbbell className="h-4 w-4" />;
       default: return <Users className="h-4 w-4" />;
     }
   };
 
+  const handleBookClass = (classTime: string, className: string) => {
+    const classId = `${classTime}-${className}`;
+    if (!bookedClasses.includes(classId)) {
+      setBookedClasses([...bookedClasses, classId]);
+      // Here you would typically make an API call to book the class
+      console.log(`Booked ${className} at ${classTime}`);
+    }
+  };
+
+  const isClassBooked = (classTime: string, className: string) => {
+    const classId = `${classTime}-${className}`;
+    return bookedClasses.includes(classId);
+  };
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  };
+
+  const getClassesForDate = (date: Date) => {
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' });
+    return studio.weeklySchedule?.[dayName] || [];
+  };
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-background rounded-lg max-w-4xl max-h-[90vh] overflow-y-auto w-full">
+      <div className="bg-background rounded-lg max-w-6xl max-h-[95vh] overflow-y-auto w-full">
         <div className="relative">
           <img
             src={studio.image}
@@ -99,51 +142,115 @@ const GymDetails = ({ studio, onClose }: GymDetailsProps) => {
 
           <p className="text-muted-foreground mb-6">{studio.description}</p>
 
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
+          <Tabs defaultValue="schedule" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="schedule">Schedule</TabsTrigger>
+              <TabsTrigger value="amenities">Amenities</TabsTrigger>
+              <TabsTrigger value="today">Today's Classes</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="schedule" className="mt-6">
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <h3 className="text-lg font-semibold mb-3">Select Date</h3>
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(date) => date && setSelectedDate(date)}
+                    className="rounded-md border"
+                  />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold mb-3">
+                    Classes for {formatDate(selectedDate)}
+                  </h3>
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {getClassesForDate(selectedDate).length > 0 ? (
+                      getClassesForDate(selectedDate).map((slot, index) => (
+                        <Card key={index} className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="font-medium text-lg">{slot.time}</div>
+                              <div className="text-sm text-muted-foreground">{slot.className}</div>
+                              <div className="text-xs text-muted-foreground">
+                                with {slot.instructor} • {slot.duration}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-sm font-medium text-green-600 mb-2">
+                                {slot.spotsLeft} spots left
+                              </div>
+                              <Button 
+                                size="sm" 
+                                onClick={() => handleBookClass(slot.time, slot.className)}
+                                disabled={isClassBooked(slot.time, slot.className)}
+                                className={isClassBooked(slot.time, slot.className) ? 'bg-green-600' : ''}
+                              >
+                                {isClassBooked(slot.time, slot.className) ? 'Booked ✓' : 'Book'}
+                              </Button>
+                            </div>
+                          </div>
+                        </Card>
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        No classes scheduled for this date
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="amenities" className="mt-6">
               <h3 className="text-lg font-semibold mb-3">Amenities & Features</h3>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {studio.features.map((feature, index) => (
-                  <div key={index} className="flex items-center space-x-2 p-2 bg-muted/50 rounded">
+                  <div key={index} className="flex items-center space-x-2 p-3 bg-muted/50 rounded-lg">
                     {getAmenityIcon(feature)}
-                    <span className="text-sm">{feature}</span>
+                    <span className="text-sm font-medium">{feature}</span>
                   </div>
                 ))}
               </div>
-            </div>
+            </TabsContent>
 
-            <div>
-              <h3 className="text-lg font-semibold mb-3">Available Classes Today</h3>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
+            <TabsContent value="today" className="mt-6">
+              <h3 className="text-lg font-semibold mb-3">Today's Available Classes</h3>
+              <div className="space-y-3 max-h-64 overflow-y-auto">
                 {studio.availableSlots.map((slot, index) => (
-                  <Card key={index} className="p-3">
+                  <Card key={index} className="p-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="font-medium">{slot.time}</div>
+                        <div className="font-medium text-lg">{slot.time}</div>
                         <div className="text-sm text-muted-foreground">{slot.className}</div>
                         <div className="text-xs text-muted-foreground">
                           with {slot.instructor} • {slot.duration}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-medium text-green-600">
+                        <div className="text-sm font-medium text-green-600 mb-2">
                           {slot.spotsLeft} spots left
                         </div>
-                        <Button size="sm" className="mt-1">
-                          Book
+                        <Button 
+                          size="sm"
+                          onClick={() => handleBookClass(slot.time, slot.className)}
+                          disabled={isClassBooked(slot.time, slot.className)}
+                          className={isClassBooked(slot.time, slot.className) ? 'bg-green-600' : ''}
+                        >
+                          {isClassBooked(slot.time, slot.className) ? 'Booked ✓' : 'Book'}
                         </Button>
                       </div>
                     </div>
                   </Card>
                 ))}
               </div>
-            </div>
-          </div>
+            </TabsContent>
+          </Tabs>
 
           <div className="mt-6 pt-6 border-t">
             <div className="flex space-x-4">
               <Button size="lg" className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">
-                Book a Class
+                Join This Gym
               </Button>
               <Button variant="outline" size="lg">
                 Add to Favorites
