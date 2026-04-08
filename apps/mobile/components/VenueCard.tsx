@@ -1,12 +1,30 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import type { Venue } from "../lib/database.types";
 import { VENUE_CATEGORIES, CATEGORY_COLORS } from "../constants";
-import { colors, fontSize, spacing, radius } from "../theme";
+import { colors, fontSize, spacing, radius, shadows } from "../theme";
 
 interface VenueCardProps {
   venue: Venue;
   onPress: (venue: Venue) => void;
   variant?: "full" | "compact";
+}
+
+/** Maps ISO-3166 alpha-2 country codes to flag emoji. */
+function countryFlag(code: string | null | undefined): string {
+  if (!code) return "🌍";
+  const map: Record<string, string> = {
+    US: "🇺🇸",
+    TH: "🇹🇭",
+    SG: "🇸🇬",
+    GB: "🇬🇧",
+    AU: "🇦🇺",
+    DE: "🇩🇪",
+    FR: "🇫🇷",
+    JP: "🇯🇵",
+    AE: "🇦🇪",
+    IN: "🇮🇳",
+  };
+  return map[code.toUpperCase()] ?? "🌍";
 }
 
 /**
@@ -29,9 +47,7 @@ export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) 
         onPress={() => onPress(venue)}
         activeOpacity={0.75}
       >
-        <View
-          style={[styles.compactIcon, { backgroundColor: `${color}22` }]}
-        >
+        <View style={[styles.compactIcon, { backgroundColor: `${color}22` }]}>
           <Text style={styles.emoji}>{emoji}</Text>
         </View>
 
@@ -58,34 +74,44 @@ export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) 
       onPress={() => onPress(venue)}
       activeOpacity={0.75}
     >
-      <View style={[styles.imageArea, { backgroundColor: `${color}22` }]}>
+      {/* Image area with pseudo-gradient overlay */}
+      <View style={[styles.imageArea, { backgroundColor: `${color}33` }]}>
         <Text style={styles.fullEmoji}>{emoji}</Text>
+
+        {/* Gradient overlay: transparent → surface color */}
+        <View style={styles.imageGradient} />
+
+        {/* Credits pill — top-right absolute */}
+        <View style={styles.creditsBadge}>
+          <Text style={styles.creditsBadgeText}>
+            {venue.credits_required} cr
+          </Text>
+        </View>
       </View>
 
+      {/* Card body */}
       <View style={styles.fullBody}>
         <View style={styles.fullTitleRow}>
           <Text style={styles.fullName} numberOfLines={1}>
             {venue.name}
           </Text>
-          <Text style={styles.fullRating}>★ {venue.rating}</Text>
-        </View>
-
-        <View style={styles.fullMetaRow}>
-          <Text style={styles.fullMeta}>
-            {venue.city} · {venue.category}
-          </Text>
-          <View style={styles.creditRow}>
-            <View style={[styles.dot, { backgroundColor: color }]} />
-            <Text style={styles.fullMeta}>{venue.credits_required} credits</Text>
+          <View style={styles.ratingPill}>
+            <Text style={styles.ratingStarFilled}>★</Text>
+            <Text style={styles.ratingValue}>{venue.rating}</Text>
           </View>
         </View>
+
+        <Text style={styles.fullLocation}>
+          {countryFlag(venue.country)} {venue.city}
+          {venue.country ? `, ${venue.country}` : ""}
+        </Text>
       </View>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  // Compact variant
+  // ─── Compact variant ────────────────────────────────────────────────────
   compactCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -130,22 +156,51 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: "600",
   },
-  // Full variant
+
+  // ─── Full variant ────────────────────────────────────────────────────────
   fullCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     overflow: "hidden",
+    ...shadows.md,
   },
   imageArea: {
-    height: 176,
+    height: 200,
     alignItems: "center",
     justifyContent: "center",
   },
   fullEmoji: {
-    fontSize: 48,
+    fontSize: 52,
+    zIndex: 1,
+  },
+  imageGradient: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: colors.surface,
+    opacity: 0.55,
+  },
+  creditsBadge: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    backgroundColor: "rgba(15, 23, 42, 0.82)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: "rgba(99, 102, 241, 0.4)",
+  },
+  creditsBadgeText: {
+    color: "#a5b4fc",
+    fontSize: fontSize.xs,
+    fontWeight: "700",
   },
   fullBody: {
     padding: spacing.md,
+    paddingTop: 12,
   },
   fullTitleRow: {
     flexDirection: "row",
@@ -155,33 +210,32 @@ const styles = StyleSheet.create({
   },
   fullName: {
     color: colors.textPrimary,
-    fontWeight: "600",
-    fontSize: fontSize.base,
+    fontWeight: "700",
+    fontSize: 17,
     flex: 1,
     marginRight: spacing.sm,
   },
-  fullRating: {
-    color: colors.yellow,
-    fontSize: fontSize.sm,
-  },
-  fullMetaRow: {
+  ratingPill: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    backgroundColor: "rgba(250, 204, 21, 0.12)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.full,
   },
-  fullMeta: {
+  ratingStarFilled: {
+    color: colors.yellow,
+    fontSize: fontSize.xs,
+    marginRight: 3,
+  },
+  ratingValue: {
+    color: colors.yellow,
+    fontSize: fontSize.xs,
+    fontWeight: "700",
+  },
+  fullLocation: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
     textTransform: "capitalize",
-  },
-  creditRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 6,
   },
 });

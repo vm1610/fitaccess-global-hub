@@ -1,5 +1,10 @@
+import { View, StyleSheet } from "react-native";
 import { Tabs } from "expo-router";
 import { Compass, Dumbbell, QrCode, User } from "lucide-react-native";
+
+function TabBarBackground() {
+  return <View style={styles.tabBarBackground} />;
+}
 
 export default function TabsLayout() {
   return (
@@ -10,15 +15,16 @@ export default function TabsLayout() {
           backgroundColor: "#0f172a",
           borderTopColor: "#1e293b",
           borderTopWidth: 1,
-          paddingBottom: 4,
-          height: 60,
+          height: 88,
+          paddingBottom: 28,
         },
         tabBarActiveTintColor: "#6366f1",
         tabBarInactiveTintColor: "#475569",
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: "500",
+          fontWeight: "600",
         },
+        tabBarBackground: () => <TabBarBackground />,
       }}
     >
       <Tabs.Screen
@@ -60,3 +66,10 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBarBackground: {
+    flex: 1,
+    backgroundColor: "#0f172a",
+  },
+});

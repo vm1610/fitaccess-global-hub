@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { useState, useEffect, useRef } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
 import { RefreshCw, Clock, CheckCircle } from "lucide-react-native";
@@ -7,7 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useSubscription } from "../../hooks/useSubscription";
 import { LoadingScreen } from "../../components/ui/LoadingScreen";
 import { QR_TOKEN_TTL_SECONDS, QR_TOKEN_PREFIX } from "../../constants";
-import { colors, spacing, radius, fontSize } from "../../theme";
+import { colors, spacing, radius, fontSize, shadows } from "../../theme";
 import { supabase } from "../../lib/supabase";
 
 /** Generates a time-stamped, user-scoped check-in token for the QR code. */
@@ -46,6 +46,28 @@ export default function QRScreen() {
 
   const [token, setToken] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(QR_TOKEN_TTL_SECONDS);
+
+  // Pulsing ring animation
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 0.3,
+          duration: 1200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1200,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnim]);
 
   // Initialise token once we have a userId
   useEffect(() => {
@@ -86,6 +108,7 @@ export default function QRScreen() {
   const seconds = secondsLeft % 60;
   const timeStr = `${minutes}:${seconds.toString().padStart(2, "0")}`;
   const urgency = secondsLeft < 60;
+  const isFresh = secondsLeft > 60;
 
   const creditsLabel = isUnlimited
     ? `${planName} Plan · Unlimited access`
@@ -99,21 +122,34 @@ export default function QRScreen() {
         <Text style={styles.title}>Check In</Text>
         <Text style={styles.subtitle}>Show this code to the front desk</Text>
 
-        {/* QR Card */}
-        <View style={styles.qrCard}>
-          {token ? (
-            <QRCode
-              value={token}
-              size={220}
-              color="#0f172a"
-              backgroundColor="white"
-            />
-          ) : (
-            <View style={styles.qrPlaceholder}>
-              <Text style={styles.qrPlaceholderText}>Not logged in</Text>
-            </View>
-          )}
+        {/* Pulsing ring + QR Card */}
+        <View style={styles.qrWrapper}>
+          <Animated.View
+            style={[styles.pulseRing, { opacity: pulseAnim }]}
+          />
+          <View style={styles.qrCard}>
+            {token ? (
+              <QRCode
+                value={token}
+                size={220}
+                color="#0f172a"
+                backgroundColor="white"
+              />
+            ) : (
+              <View style={styles.qrPlaceholder}>
+                <Text style={styles.qrPlaceholderText}>Not logged in</Text>
+              </View>
+            )}
+          </View>
         </View>
+
+        {/* Valid indicator */}
+        {isFresh && (
+          <View style={styles.validRow}>
+            <View style={styles.greenDot} />
+            <Text style={styles.validText}>Valid for check-in</Text>
+          </View>
+        )}
 
         {/* Timer */}
         <View style={styles.timerRow}>
@@ -168,22 +204,38 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.textPrimary,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
+    fontSize: 28,
+    fontWeight: "800",
+    letterSpacing: -0.5,
     marginBottom: spacing.xs,
   },
   subtitle: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
-    marginBottom: 32,
+    marginBottom: 28,
+  },
+
+  // ─── QR wrapper with pulse ring ──────────────────────────────────────
+  qrWrapper: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  pulseRing: {
+    position: "absolute",
+    width: 320,
+    height: 320,
+    borderRadius: 32,
+    borderWidth: 2,
+    borderColor: colors.brand,
   },
   qrCard: {
     backgroundColor: "white",
     borderRadius: 24,
     padding: 32,
     alignItems: "center",
-    marginBottom: 24,
     marginHorizontal: spacing.sm,
+    ...shadows.lg,
   },
   qrPlaceholder: {
     width: 220,
@@ -194,6 +246,28 @@ const styles = StyleSheet.create({
   qrPlaceholderText: {
     color: colors.textSecondary,
   },
+
+  // ─── Valid indicator ─────────────────────────────────────────────────
+  validRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+    gap: 6,
+  },
+  greenDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
+  validText: {
+    color: colors.success,
+    fontSize: fontSize.sm,
+    fontWeight: "600",
+  },
+
+  // ─── Timer row ───────────────────────────────────────────────────────
   timerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -215,11 +289,15 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: radius.full,
   },
+
+  // ─── Instructions card ────────────────────────────────────────────────
   instructionsCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
     gap: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   stepRow: {
     flexDirection: "row",
@@ -243,6 +321,8 @@ const styles = StyleSheet.create({
     color: "#cbd5e1",
     fontSize: fontSize.sm,
   },
+
+  // ─── Access note ──────────────────────────────────────────────────────
   accessNote: {
     flexDirection: "row",
     alignItems: "center",

@@ -60,8 +60,8 @@ Deno.serve(async (req: Request) => {
 
     if (!plan.stripe_price_id) {
       return new Response(
-        JSON.stringify({ error: `Plan "${plan_slug}" has no Stripe price configured` }),
-        { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ success: false, error: "This plan is not yet available for purchase. Contact support." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -116,8 +116,6 @@ Deno.serve(async (req: Request) => {
     }
 
     // Step 3: Create Stripe Checkout Session
-    const appUrl = Deno.env.get("APP_URL") ?? "https://fitaccess.app";
-
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: stripeCustomerId,
@@ -127,8 +125,8 @@ Deno.serve(async (req: Request) => {
           quantity: 1,
         },
       ],
-      success_url: `${appUrl}/subscription/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/plans`,
+      success_url: "fitaccess://plans?success=true",
+      cancel_url: "fitaccess://plans?cancelled=true",
       metadata: {
         supabase_user_id: user_id,
         plan_slug: plan_slug,

@@ -7,6 +7,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { User, CreditCard, LogOut, ChevronRight } from "lucide-react-native";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
@@ -22,6 +23,7 @@ import { colors, spacing, radius, fontSize } from "../../theme";
  * discipline passport and recent booking history via useBookings.
  */
 export default function ProfileScreen() {
+  const router = useRouter();
   const { user, profile, loading } = useAuth();
   const { planName, creditsRemaining, isUnlimited, subscription } =
     useSubscription(user?.id ?? null);
@@ -67,7 +69,7 @@ export default function ProfileScreen() {
         <View style={styles.userCard}>
           <View style={styles.userCardTop}>
             <View style={styles.avatarCircle}>
-              <User size={24} color="white" />
+              <User size={30} color="white" />
             </View>
             <View style={styles.userInfo}>
               <Text style={styles.displayName}>{displayName}</Text>
@@ -81,6 +83,19 @@ export default function ProfileScreen() {
             isUnlimited={isUnlimited}
             creditsPerMonth={subscription?.plan?.credits_per_month}
           />
+
+          {/* Stats row */}
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{disciplinesTrainedIds.length}</Text>
+              <Text style={styles.statLabel}>Disciplines</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{bookings.length}</Text>
+              <Text style={styles.statLabel}>Check-ins</Text>
+            </View>
+          </View>
         </View>
 
         {/* Discipline passport */}
@@ -92,10 +107,7 @@ export default function ProfileScreen() {
                 const cat = VENUE_CATEGORIES.find((c) => c.id === catId);
                 if (!cat) return null;
                 return (
-                  <View
-                    key={catId}
-                    style={styles.disciplineItem}
-                  >
+                  <View key={catId} style={styles.disciplineItem}>
                     <Text style={styles.disciplineEmoji}>{cat.emoji}</Text>
                     <Text style={styles.disciplineLabel}>{cat.label}</Text>
                   </View>
@@ -157,6 +169,7 @@ export default function ProfileScreen() {
             <TouchableOpacity
               style={[styles.accountRow, styles.accountRowBorder]}
               activeOpacity={0.75}
+              onPress={() => router.push("/plans")}
             >
               <CreditCard size={18} color="#94a3b8" />
               <Text style={styles.accountRowText}>Manage Plan</Text>
@@ -186,22 +199,29 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+
+  // ─── Page header ─────────────────────────────────────────────────────
   pageHeader: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: 24,
+    paddingBottom: 20,
   },
   pageTitle: {
     color: colors.textPrimary,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
+    fontSize: 28,
+    fontWeight: "800",
+    letterSpacing: -0.5,
   },
+
+  // ─── User card ───────────────────────────────────────────────────────
   userCard: {
     marginHorizontal: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   userCardTop: {
     flexDirection: "row",
@@ -209,13 +229,18 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   avatarCircle: {
-    width: 56,
-    height: 56,
+    width: 72,
+    height: 72,
     backgroundColor: colors.brand,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
     marginRight: spacing.md,
+    shadowColor: colors.brand,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 8,
   },
   userInfo: {
     flex: 1,
@@ -224,24 +249,63 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: "700",
     fontSize: fontSize.lg,
+    marginBottom: 2,
   },
   userEmail: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
   },
+
+  // ─── Stats row ───────────────────────────────────────────────────────
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: "center",
+  },
+  statValue: {
+    color: colors.textPrimary,
+    fontSize: fontSize.xl,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+    marginBottom: 2,
+  },
+  statLabel: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    fontWeight: "500",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  },
+  statDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: colors.border,
+  },
+
+  // ─── Section labels ──────────────────────────────────────────────────
   section: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
   sectionLabel: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
     fontSize: fontSize.xs,
-    fontWeight: "600",
+    fontWeight: "700",
     textTransform: "uppercase",
-    letterSpacing: 1.5,
+    letterSpacing: 1.8,
     marginBottom: 12,
     marginLeft: 4,
   },
+
+  // ─── Discipline grid ─────────────────────────────────────────────────
   disciplineGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -253,6 +317,8 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: "center",
     minWidth: 70,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   disciplineEmoji: {
     fontSize: fontSize.xl,
@@ -261,11 +327,16 @@ const styles = StyleSheet.create({
   disciplineLabel: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
+    textTransform: "capitalize",
   },
+
+  // ─── Activity list ───────────────────────────────────────────────────
   activityList: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   activityRow: {
     flexDirection: "row",
@@ -304,6 +375,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.xs,
   },
+
+  // ─── Account actions ─────────────────────────────────────────────────
   accountRow: {
     flexDirection: "row",
     alignItems: "center",

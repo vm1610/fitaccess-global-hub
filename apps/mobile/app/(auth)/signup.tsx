@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { Link } from "expo-router";
 import { supabase } from "../../lib/supabase";
-import { colors, spacing, radius, fontSize } from "../../theme";
+import { colors, spacing, radius, fontSize, shadows } from "../../theme";
 
 /**
  * Sign-up screen — collects name, email, and password then calls
@@ -24,6 +24,7 @@ export default function SignupScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [focusedField, setFocusedField] = useState<"name" | "email" | "password" | null>(null);
 
   const handleSignup = async () => {
     if (!name || !email || !password) {
@@ -60,43 +61,64 @@ export default function SignupScreen() {
     >
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={{ justifyContent: "center", padding: 24, flexGrow: 1 }}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>Get started</Text>
-        <Text style={styles.subtitle}>
-          Rock climb Monday. Swim Tuesday. Box Wednesday.
-        </Text>
+        {/* Wordmark */}
+        <View style={styles.wordmarkRow}>
+          <Text style={styles.wordmarkFit}>Fit</Text>
+          <Text style={styles.wordmarkAccess}>Access</Text>
+        </View>
+        <Text style={styles.tagline}>Start your fitness journey today.</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Full name"
-          placeholderTextColor="#94a3b8"
-          value={name}
-          onChangeText={setName}
-          autoComplete="name"
-        />
+        {/* Inputs */}
+        <View style={styles.inputGroup}>
+          <TextInput
+            style={[
+              styles.input,
+              focusedField === "name" && styles.inputFocused,
+            ]}
+            placeholder="Full name"
+            placeholderTextColor={colors.textMuted}
+            value={name}
+            onChangeText={setName}
+            autoComplete="name"
+            onFocus={() => setFocusedField("name")}
+            onBlur={() => setFocusedField(null)}
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#94a3b8"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-        />
+          <TextInput
+            style={[
+              styles.input,
+              focusedField === "email" && styles.inputFocused,
+            ]}
+            placeholder="Email address"
+            placeholderTextColor={colors.textMuted}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            onFocus={() => setFocusedField("email")}
+            onBlur={() => setFocusedField(null)}
+          />
 
-        <TextInput
-          style={[styles.input, styles.inputSpacingLg]}
-          placeholder="Password (8+ characters)"
-          placeholderTextColor="#94a3b8"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
+          <TextInput
+            style={[
+              styles.input,
+              focusedField === "password" && styles.inputFocused,
+            ]}
+            placeholder="Password (8+ characters)"
+            placeholderTextColor={colors.textMuted}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            onFocus={() => setFocusedField("password")}
+            onBlur={() => setFocusedField(null)}
+          />
+        </View>
 
+        {/* Create Account CTA */}
         <TouchableOpacity
           style={styles.primaryButton}
           onPress={handleSignup}
@@ -110,6 +132,7 @@ export default function SignupScreen() {
           )}
         </TouchableOpacity>
 
+        {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>Already have an account? </Text>
           <Link href="/(auth)/login" asChild>
@@ -131,40 +154,67 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
-  title: {
-    color: colors.textPrimary,
-    fontSize: fontSize.xxxl,
-    fontWeight: "700",
-    marginBottom: spacing.xs,
+  scrollContent: {
+    justifyContent: "center",
+    paddingHorizontal: spacing.xl,
+    paddingTop: 64,
+    paddingBottom: 32,
+    flexGrow: 1,
   },
-  subtitle: {
-    color: colors.textSecondary,
+  wordmarkRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    marginBottom: spacing.sm,
+  },
+  wordmarkFit: {
+    color: colors.textPrimary,
+    fontSize: 36,
+    fontWeight: "800",
+    letterSpacing: -1,
+  },
+  wordmarkAccess: {
+    color: colors.brand,
+    fontSize: 36,
+    fontWeight: "800",
+    letterSpacing: -1,
+  },
+  tagline: {
+    color: "#94a3b8",
     fontSize: fontSize.base,
     marginBottom: 40,
+    letterSpacing: 0.1,
+  },
+  inputGroup: {
+    gap: 12,
+    marginBottom: 20,
   },
   input: {
     backgroundColor: colors.surface,
     color: colors.textPrimary,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    marginBottom: 12,
+    paddingVertical: 16,
+    borderRadius: radius.lg,
     fontSize: fontSize.base,
+    borderWidth: 1.5,
+    borderColor: "transparent",
   },
-  inputSpacingLg: {
-    marginBottom: 24,
+  inputFocused: {
+    borderColor: colors.brand,
   },
   primaryButton: {
-    backgroundColor: colors.brand,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    backgroundColor: "#4f46e5",
+    height: 56,
+    borderRadius: radius.xl,
     alignItems: "center",
+    justifyContent: "center",
     marginBottom: 32,
+    ...shadows.md,
   },
   primaryButtonText: {
     color: colors.textPrimary,
-    fontWeight: "600",
+    fontWeight: "700",
     fontSize: fontSize.base,
+    letterSpacing: 0.3,
   },
   footer: {
     flexDirection: "row",
@@ -172,9 +222,11 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: colors.textSecondary,
+    fontSize: fontSize.sm,
   },
   footerLink: {
     color: "#818cf8",
-    fontWeight: "600",
+    fontWeight: "700",
+    fontSize: fontSize.sm,
   },
 });

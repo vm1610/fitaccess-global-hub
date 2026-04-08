@@ -49,3 +49,15 @@ export const fontSize = {
   xxl:  24,
   xxxl: 32,
 } as const;
+
+export const shadows = {
+  sm: { shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 3, elevation: 3 },
+  md: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 6 },
+  lg: { shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.5, shadowRadius: 16, elevation: 10 },
+} as const;
+
+export const gradients = {
+  brand: ["#6366f1", "#8b5cf6"],
+  dark:  ["#0f172a", "#1e293b"],
+  card:  ["#1e293b", "#0f172a"],
+} as const;
