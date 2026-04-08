@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "FitAccess",
+    "slug": "fitaccess",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "fitaccess",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fitaccess.app"
+    },
+    "android": {
+      "package": "com.fitaccess.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f172a"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "FitAccess needs camera access to scan QR codes at partner venues."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "FitAccess uses your location to find nearby gyms."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

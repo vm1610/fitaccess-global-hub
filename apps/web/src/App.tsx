@@ -11,6 +11,9 @@ import QRCodes from "./pages/QRCodes";
 import Plans from "./pages/Plans";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import Scanner from "./pages/Scanner";
+import ActivityLog from "./pages/ActivityLog";
+import DashboardLayout from "./components/DashboardLayout";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +30,23 @@ const App = () => (
           <Route path="/qr-codes" element={<QRCodes />} />
           <Route path="/plans" element={<Plans />} />
           <Route path="/profile" element={<Profile />} />
+          {/* Gym Partner Dashboard */}
+          <Route
+            path="/dashboard"
+            element={
+              <DashboardLayout>
+                <Scanner />
+              </DashboardLayout>
+            }
+          />
+          <Route
+            path="/dashboard/activity"
+            element={
+              <DashboardLayout>
+                <ActivityLog />
+              </DashboardLayout>
+            }
+          />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

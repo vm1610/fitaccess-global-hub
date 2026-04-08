@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { User, QrCode } from 'lucide-react';
+import { User, QrCode, LayoutDashboard } from 'lucide-react';
 
 const NavigationBar = () => {
   const location = useLocation();
@@ -74,6 +74,12 @@ const NavigationBar = () => {
               <Button variant="ghost" size="sm">
                 <User className="h-4 w-4 mr-2" />
                 <span className="hidden sm:inline">Profile</span>
+              </Button>
+            </Link>
+            <Link to="/dashboard">
+              <Button variant="outline" size="sm" className="border-slate-600 text-slate-700 hover:bg-slate-100">
+                <LayoutDashboard className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Partner Portal</span>
               </Button>
             </Link>
             <Button size="sm" className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">

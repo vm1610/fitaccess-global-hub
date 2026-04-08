@@ -154,6 +154,27 @@ const Index = () => {
         </div>
       </div>
 
+      {/* Partner Portal CTA */}
+      <div className="py-16" style={{ backgroundColor: "#0f172a" }}>
+        <div className="container mx-auto px-4 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-600/20 mb-6">
+            <MapPin className="h-8 w-8 text-indigo-400" />
+          </div>
+          <h2 className="text-3xl font-bold text-white mb-4">Are you a gym partner?</h2>
+          <p className="text-slate-400 text-lg mb-8 max-w-xl mx-auto">
+            Use the Partner Portal to verify member QR codes and manage check-ins at your venue.
+          </p>
+          <Link to="/dashboard">
+            <Button
+              size="lg"
+              className="px-10 py-6 text-lg font-semibold bg-indigo-600 hover:bg-indigo-500 text-white"
+            >
+              Open Partner Portal
+            </Button>
+          </Link>
+        </div>
+      </div>
+
       {/* Footer */}
       <footer className="bg-muted py-12">
         <div className="container mx-auto px-4">
