@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Star, Clock, Phone, Wifi, Car, Users, Dumbbell, Shower, Lock } from 'lucide-react';
+import { MapPin, Star, Clock, Phone, Wifi, Car, Users, Dumbbell, ShowerHead, Lock } from 'lucide-react';
 
 interface GymDetailsProps {
   studio: {
@@ -37,7 +37,7 @@ const GymDetails = ({ studio, onClose }: GymDetailsProps) => {
     switch (amenity.toLowerCase()) {
       case 'wifi': return <Wifi className="h-4 w-4" />;
       case 'parking': return <Car className="h-4 w-4" />;
-      case 'showers': return <Shower className="h-4 w-4" />;
+      case 'showers': return <ShowerHead className="h-4 w-4" />;
       case 'lockers': return <Lock className="h-4 w-4" />;
       case 'equipment': return <Dumbbell className="h-4 w-4" />;
       default: return <Users className="h-4 w-4" />;

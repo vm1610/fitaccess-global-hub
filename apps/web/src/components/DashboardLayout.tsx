@@ -1,6 +1,7 @@
 import React from "react";
-import { Link, useLocation } from "react-router-dom";
-import { QrCode, Clock, Settings } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { QrCode, Clock, Settings, LogOut } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { to: "/dashboard", label: "Scanner", icon: QrCode, exact: true },
@@ -14,6 +15,12 @@ interface DashboardLayoutProps {
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate("/partner-login");
+  };
 
   const isActive = (to: string, exact?: boolean) => {
     if (exact) return location.pathname === to;
@@ -69,6 +76,13 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           >
             Back to main site
           </Link>
+          <button
+            onClick={handleSignOut}
+            className="flex items-center gap-2 text-xs text-slate-500 hover:text-red-400 transition-colors mt-2"
+          >
+            <LogOut className="h-3 w-3" />
+            Sign out
+          </button>
         </div>
       </aside>
 

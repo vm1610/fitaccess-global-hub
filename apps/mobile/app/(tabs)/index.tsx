@@ -15,12 +15,17 @@ import { useVenues } from "../../hooks/useVenues";
 import { useSubscription } from "../../hooks/useSubscription";
 import { useAuth } from "../../hooks/useAuth";
 import { VenueCard } from "../../components/VenueCard";
-import { LoadingScreen } from "../../components/ui/LoadingScreen";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { VENUE_CATEGORIES } from "../../constants";
 import type { VenueCategoryId } from "../../constants";
 import type { Venue } from "../../lib/database.types";
 import { colors, spacing, radius, fontSize } from "../../theme";
+
+function SkeletonCard() {
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: 20, height: 240, marginBottom: 12 }} />
+  );
+}
 
 /**
  * Explore tab — the primary discovery screen.
@@ -63,7 +68,35 @@ export default function ExploreScreen() {
 
   const featuredVenues = venues.slice(0, 3);
 
-  if (loading && venues.length === 0) return <LoadingScreen />;
+  if (loading && venues.length === 0) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          style={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 24 }}
+        >
+          <View style={styles.header}>
+            <View style={styles.locationRow}>
+              <MapPin size={13} color={colors.brand} />
+              <Text style={styles.locationText}>{cityName}</Text>
+            </View>
+            <View style={styles.titleRow}>
+              <Text style={styles.screenTitle}>Explore</Text>
+            </View>
+            <Text style={styles.screenSubtitle}>
+              Discover gyms and studios near you
+            </Text>
+          </View>
+          <View style={styles.venueList}>
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>

@@ -36,7 +36,7 @@ export function useVenue(id: string | null): UseVenueState {
       const { data, error: fetchError } = await supabase
         .from("venues")
         .select("*")
-        .eq("id", id)
+        .eq("id", id!)
         .single();
 
       if (cancelled) return;

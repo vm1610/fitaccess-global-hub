@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, MapPin, Star, Zap, AlertCircle } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
 import { useVenue } from "../../hooks/useVenue";
 import { VENUE_CATEGORIES, CATEGORY_COLORS } from "../../constants";
 import { colors, spacing, radius, fontSize } from "../../theme";
@@ -43,7 +44,14 @@ export default function VenueDetailScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.backRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton} activeOpacity={0.75}>
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.back();
+            }}
+            style={styles.backButton}
+            activeOpacity={0.75}
+          >
             <ArrowLeft size={20} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
@@ -76,7 +84,10 @@ export default function VenueDetailScreen() {
         <View style={[styles.hero, { backgroundColor: `${categoryColor}22` }]}>
           {/* Back button */}
           <TouchableOpacity
-            onPress={() => router.back()}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.back();
+            }}
             style={styles.backButton}
             activeOpacity={0.75}
           >
@@ -143,7 +154,7 @@ export default function VenueDetailScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Amenities</Text>
               <View style={styles.chipsRow}>
-                {venue.amenities.map((amenity) => (
+                {venue.amenities.map((amenity: string) => (
                   <View key={amenity} style={styles.chip}>
                     <Text style={styles.chipText}>{amenity}</Text>
                   </View>

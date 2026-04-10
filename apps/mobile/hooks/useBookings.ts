@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Booking } from "../lib/database.types";
 
-interface BookingWithVenue extends Booking {
+export interface BookingWithVenue extends Omit<Booking, "venue_id"> {
+  id: string;
+  status: string;
+  booked_at: string | null;
+  credits_used: number;
+  venue_id: string;
   venue: { name: string; category: string; city: string } | null;
 }
 

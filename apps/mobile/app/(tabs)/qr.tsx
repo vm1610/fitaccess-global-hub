@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
 import { RefreshCw, Clock, CheckCircle } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
 import { useAuth } from "../../hooks/useAuth";
 import { useSubscription } from "../../hooks/useSubscription";
 import { LoadingScreen } from "../../components/ui/LoadingScreen";
@@ -88,6 +89,7 @@ export default function QRScreen() {
           const newToken = generateToken(user.id!);
           setToken(newToken);
           saveToken(user.id!, newToken);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           return QR_TOKEN_TTL_SECONDS;
         }
         return prev - 1;
@@ -98,6 +100,7 @@ export default function QRScreen() {
 
   const handleRefresh = () => {
     if (!user?.id) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const newToken = generateToken(user.id);
     setToken(newToken);
     setSecondsLeft(QR_TOKEN_TTL_SECONDS);

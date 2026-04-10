@@ -14,6 +14,8 @@ import NotFound from "./pages/NotFound";
 import Scanner from "./pages/Scanner";
 import ActivityLog from "./pages/ActivityLog";
 import DashboardLayout from "./components/DashboardLayout";
+import PartnerLogin from "./pages/PartnerLogin";
+import { ProtectedDashboard } from "./components/ProtectedDashboard";
 
 const queryClient = new QueryClient();
 
@@ -30,21 +32,27 @@ const App = () => (
           <Route path="/qr-codes" element={<QRCodes />} />
           <Route path="/plans" element={<Plans />} />
           <Route path="/profile" element={<Profile />} />
+          {/* Partner Login */}
+          <Route path="/partner-login" element={<PartnerLogin />} />
           {/* Gym Partner Dashboard */}
           <Route
             path="/dashboard"
             element={
-              <DashboardLayout>
-                <Scanner />
-              </DashboardLayout>
+              <ProtectedDashboard>
+                <DashboardLayout>
+                  <Scanner />
+                </DashboardLayout>
+              </ProtectedDashboard>
             }
           />
           <Route
             path="/dashboard/activity"
             element={
-              <DashboardLayout>
-                <ActivityLog />
-              </DashboardLayout>
+              <ProtectedDashboard>
+                <DashboardLayout>
+                  <ActivityLog />
+                </DashboardLayout>
+              </ProtectedDashboard>
             }
           />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

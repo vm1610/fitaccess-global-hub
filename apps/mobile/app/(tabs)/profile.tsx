@@ -118,6 +118,16 @@ export default function ProfileScreen() {
         )}
 
         {/* Recent activity */}
+        {bookings.length === 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Recent activity</Text>
+            <View style={styles.emptyActivity}>
+              <Text style={styles.emptyActivityText}>
+                Start checking in to see your history here 💪
+              </Text>
+            </View>
+          </View>
+        )}
         {bookings.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Recent activity</Text>
@@ -374,6 +384,23 @@ const styles = StyleSheet.create({
   activityCredits: {
     color: colors.textMuted,
     fontSize: fontSize.xs,
+  },
+
+  // ─── Empty activity ──────────────────────────────────────────────────
+  emptyActivity: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  emptyActivityText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    textAlign: "center",
+    lineHeight: 20,
   },
 
   // ─── Account actions ─────────────────────────────────────────────────
