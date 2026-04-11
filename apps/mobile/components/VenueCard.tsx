@@ -62,7 +62,7 @@ export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) 
 
         <View style={styles.compactRight}>
           <Text style={styles.rating}>★ {venue.rating}</Text>
-          <Text style={styles.credits}>{venue.credits_required} cr</Text>
+          <Text style={styles.credits}>1 visit</Text>
         </View>
       </TouchableOpacity>
     );
@@ -83,9 +83,7 @@ export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) 
 
         {/* Credits pill — top-right absolute */}
         <View style={styles.creditsBadge}>
-          <Text style={styles.creditsBadgeText}>
-            {venue.credits_required} cr
-          </Text>
+          <Text style={styles.creditsBadgeText}>1 check-in</Text>
         </View>
       </View>
 

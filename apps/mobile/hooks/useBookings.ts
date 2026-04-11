@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { AppState } from "react-native";
 import { supabase } from "../lib/supabase";
 import type { Booking } from "../lib/database.types";
 
@@ -13,20 +14,20 @@ export interface BookingWithVenue extends Omit<Booking, "venue_id"> {
 
 interface BookingsState {
   bookings: BookingWithVenue[];
+  pendingBooking: BookingWithVenue | null;
   loading: boolean;
   error: string | null;
+  cancelBooking: (bookingId: string) => Promise<{ error: string | null }>;
+  refetch: () => void;
 }
 
-/**
- * Returns a user's bookings (most recent first) with venue info joined.
- *
- * @example
- * const { bookings, loading } = useBookings(user.id);
- */
 export function useBookings(userId: string | null): BookingsState {
   const [bookings, setBookings] = useState<BookingWithVenue[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  const refetch = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
     if (!userId) {
@@ -52,7 +53,41 @@ export function useBookings(userId: string | null): BookingsState {
     }
 
     fetchBookings();
-  }, [userId]);
 
-  return { bookings, loading, error };
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") fetchBookings();
+    });
+
+    return () => listener.remove();
+  }, [userId, tick]);
+
+  // Most recent booking that hasn't been checked in or cancelled yet
+  const pendingBooking =
+    bookings.find((b) => b.status === "confirmed") ?? null;
+
+  async function cancelBooking(
+    bookingId: string
+  ): Promise<{ error: string | null }> {
+    if (!userId) return { error: "Not logged in" };
+
+    const { error: rpcError } = await supabase.rpc("cancel_booking", {
+      p_user_id: userId,
+      p_booking_id: bookingId,
+    });
+
+    if (rpcError) {
+      const msg =
+        rpcError.message === "already_checked_in"
+          ? "You've already checked in — booking can't be cancelled."
+          : rpcError.message === "already_cancelled"
+          ? "This booking was already cancelled."
+          : "Could not cancel booking. Please try again.";
+      return { error: msg };
+    }
+
+    refetch();
+    return { error: null };
+  }
+
+  return { bookings, pendingBooking, loading, error, cancelBooking, refetch };
 }

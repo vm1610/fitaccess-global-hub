@@ -5,14 +5,19 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, MapPin, Star, Zap, AlertCircle } from "lucide-react-native";
+import { ArrowLeft, MapPin, Star, Zap, AlertCircle, CheckCircle } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { useState } from "react";
 import { useVenue } from "../../hooks/useVenue";
+import { useAuth } from "../../hooks/useAuth";
+import { useSubscription } from "../../hooks/useSubscription";
 import { VENUE_CATEGORIES, CATEGORY_COLORS } from "../../constants";
 import { colors, spacing, radius, fontSize } from "../../theme";
+import { supabase } from "../../lib/supabase";
 
 /**
  * Venue detail screen — displays full information for a single venue.
@@ -21,7 +26,11 @@ import { colors, spacing, radius, fontSize } from "../../theme";
 export default function VenueDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const { venue, loading, error } = useVenue(id ?? null);
+  const { creditsRemaining, isUnlimited, subscription } = useSubscription(user?.id ?? null);
+
+  const [booking, setBooking] = useState<"idle" | "loading" | "success">("idle");
 
   const categoryColor =
     venue ? (CATEGORY_COLORS[venue.category] ?? colors.brand) : colors.brand;
@@ -29,6 +38,56 @@ export default function VenueDetailScreen() {
     venue
       ? (VENUE_CATEGORIES.find((c) => c.id === venue.category)?.emoji ?? "🏟️")
       : "🏟️";
+
+  const canBook =
+    !!subscription &&
+    (isUnlimited || creditsRemaining >= (venue?.credits_required ?? 0));
+
+  async function handleBook() {
+    if (!user?.id || !venue) return;
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    const creditsLabel = isUnlimited ? "unlimited access" : "1 check-in";
+
+    Alert.alert(
+      "Confirm Booking",
+      `Book a visit to ${venue.name}?\n\nThis uses ${creditsLabel}.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Book Now",
+          onPress: async () => {
+            setBooking("loading");
+            const { error: rpcError } = await supabase.rpc("book_venue", {
+              p_user_id: user.id,
+              p_venue_id: venue.id,
+              p_credits_required: venue.credits_required,
+            });
+
+            if (rpcError) {
+              setBooking("idle");
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              const msg =
+                rpcError.message === "no_active_subscription"
+                  ? "You need an active plan to book."
+                  : rpcError.message === "insufficient_credits"
+                  ? "Not enough credits. Upgrade your plan to continue."
+                  : "Booking failed. Please try again.";
+              Alert.alert("Couldn't Book", msg, [
+                rpcError.message === "insufficient_credits"
+                  ? { text: "Upgrade Plan", onPress: () => router.push("/plans") }
+                  : { text: "OK" },
+              ]);
+            } else {
+              setBooking("success");
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            }
+          },
+        },
+      ]
+    );
+  }
 
   if (loading) {
     return (
@@ -134,10 +193,8 @@ export default function VenueDetailScreen() {
             )}
             <View style={[styles.statCard, styles.creditsCard]}>
               <Zap size={16} color={colors.brand} />
-              <Text style={[styles.statValue, styles.creditsValue]}>
-                {venue.credits_required}
-              </Text>
-              <Text style={styles.statLabel}>credits</Text>
+              <Text style={[styles.statValue, styles.creditsValue]}>1</Text>
+              <Text style={styles.statLabel}>check-in</Text>
             </View>
           </View>
 
@@ -171,18 +228,64 @@ export default function VenueDetailScreen() {
             </View>
           )}
 
+          {/* Booking success state */}
+          {booking === "success" && (
+            <View style={styles.successCard}>
+              <CheckCircle size={20} color={colors.success} />
+              <View style={styles.successText}>
+                <Text style={styles.successTitle}>You're booked!</Text>
+                <Text style={styles.successSubtitle}>
+                  Show your QR code at the front desk to check in.
+                </Text>
+              </View>
+            </View>
+          )}
+
           {/* Book Now button */}
-          <TouchableOpacity
-            style={[styles.bookButton, styles.bookButtonDisabled]}
-            disabled
-            activeOpacity={0.75}
-          >
-            {/* TODO: implement booking flow — wire up to booking API */}
-            <Zap size={18} color={colors.textPrimary} />
-            <Text style={styles.bookButtonText}>
-              Book Now · {venue.credits_required} Credits
-            </Text>
-          </TouchableOpacity>
+          {booking === "success" ? (
+            <TouchableOpacity
+              style={styles.qrButton}
+              onPress={() => router.push("/(tabs)/qr")}
+              activeOpacity={0.8}
+            >
+              <Zap size={18} color={colors.textPrimary} />
+              <Text style={styles.bookButtonText}>View QR Code</Text>
+            </TouchableOpacity>
+          ) : booking === "loading" ? (
+            <View style={[styles.bookButton, styles.bookButtonLoading]}>
+              <ActivityIndicator size="small" color={colors.textPrimary} />
+              <Text style={styles.bookButtonText}>Booking...</Text>
+            </View>
+          ) : !subscription ? (
+            <TouchableOpacity
+              style={styles.bookButton}
+              onPress={() => router.push("/plans")}
+              activeOpacity={0.8}
+            >
+              <Zap size={18} color={colors.textPrimary} />
+              <Text style={styles.bookButtonText}>Get a Plan to Book</Text>
+            </TouchableOpacity>
+          ) : !canBook ? (
+            <TouchableOpacity
+              style={[styles.bookButton, styles.bookButtonWarning]}
+              onPress={() => router.push("/plans")}
+              activeOpacity={0.8}
+            >
+              <Zap size={18} color={colors.textPrimary} />
+              <Text style={styles.bookButtonText}>
+                No check-ins left — Upgrade Plan
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={styles.bookButton}
+              onPress={handleBook}
+              activeOpacity={0.8}
+            >
+              <Zap size={18} color={colors.textPrimary} />
+              <Text style={styles.bookButtonText}>Book Now</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -365,6 +468,32 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: "500",
   },
+  // Success card
+  successCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    backgroundColor: `${colors.success}15`,
+    borderWidth: 1,
+    borderColor: `${colors.success}40`,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  successText: {
+    flex: 1,
+  },
+  successTitle: {
+    color: colors.success,
+    fontSize: fontSize.base,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
+  successSubtitle: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    lineHeight: 18,
+  },
   // Book button
   bookButton: {
     flexDirection: "row",
@@ -376,12 +505,25 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     marginTop: spacing.sm,
   },
-  bookButtonDisabled: {
-    backgroundColor: colors.surfaceAlt,
+  bookButtonLoading: {
+    opacity: 0.7,
+  },
+  bookButtonWarning: {
+    backgroundColor: "#b45309",
   },
   bookButtonText: {
     color: colors.textPrimary,
     fontSize: fontSize.base,
     fontWeight: "700",
+  },
+  qrButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.success,
+    paddingVertical: 16,
+    borderRadius: radius.lg,
+    marginTop: spacing.sm,
   },
 });

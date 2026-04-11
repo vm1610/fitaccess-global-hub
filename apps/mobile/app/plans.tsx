@@ -21,37 +21,43 @@ import { colors, spacing, radius, fontSize } from "../theme";
 const PLANS = [
   {
     slug: "starter",
-    name: "Starter",
-    price: 19,
-    creditsLabel: "8 check-ins/month",
+    name: "Flex",
+    price: 12.99,
+    creditsLabel: "4 check-ins / month",
+    perVisit: "$3.25 per visit — cheaper than any drop-in",
     features: [
-      "Access to 500+ venues",
-      "8 check-ins per month",
-      "All disciplines",
+      "4 visits to any partner venue",
+      "Gyms, yoga, climbing & more",
+      "One QR — no app scanning at desk",
+      "Cancel anytime, no lock-in",
     ],
     popular: false,
   },
   {
     slug: "explorer",
-    name: "Explorer",
-    price: 39,
-    creditsLabel: "20 check-ins/month",
+    name: "Active",
+    price: 24.99,
+    creditsLabel: "10 check-ins / month",
+    perVisit: "$2.50 per visit — vs $20–40 drop-in",
     features: [
-      "Access to 500+ venues",
-      "20 check-ins per month",
-      "All disciplines + priority booking",
+      "10 visits to any partner venue",
+      "All disciplines — no restrictions",
+      "One QR — no app scanning at desk",
+      "Cancel anytime, no lock-in",
     ],
     popular: true,
   },
   {
     slug: "unlimited",
     name: "Unlimited",
-    price: 79,
-    creditsLabel: "Unlimited access",
+    price: 44.99,
+    creditsLabel: "Unlimited check-ins",
+    perVisit: "Less than a single gym membership",
     features: [
-      "Access to 500+ venues",
-      "Unlimited check-ins",
-      "All disciplines + VIP access",
+      "Unlimited visits — go every day",
+      "All disciplines — no restrictions",
+      "One QR — no app scanning at desk",
+      "Cancel anytime, no lock-in",
     ],
     popular: false,
   },
@@ -81,14 +87,24 @@ export default function PlansScreen() {
 
     setLoadingPlan(slug);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        "create-checkout",
-        { body: { plan_slug: slug, user_id: user.id } }
+      const res = await fetch(
+        "https://iyaqxfomappdlngrlxiz.supabase.co/functions/v1/create-checkout",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5YXF4Zm9tYXBwZGxuZ3JseGl6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjEwNjAsImV4cCI6MjA5MTIzNzA2MH0.rfjvoFe5sfJX8M3xGsre24sQwX9Fabm0zxLap0Ofkzw`,
+          },
+          body: JSON.stringify({ plan_slug: slug, user_id: user.id }),
+        }
       );
 
-      if (error) {
-        console.error("create-checkout error:", error);
-        setLoadingPlan(null);
+      const data = await res.json();
+      console.log("create-checkout response:", JSON.stringify(data));
+
+      if (!data?.success) {
+        const msg = data?.error ?? "Something went wrong. Please try again.";
+        Alert.alert("Checkout failed", msg);
         return;
       }
 
@@ -96,7 +112,9 @@ export default function PlansScreen() {
         await Linking.openURL(data.url);
       }
     } catch (err) {
-      console.error("Unexpected error:", err);
+      const message = err instanceof Error ? err.message : "Unexpected error";
+      console.error("fetch error:", message);
+      Alert.alert("Checkout failed", `Network error: ${message}`);
     } finally {
       setLoadingPlan(null);
     }
@@ -109,32 +127,38 @@ export default function PlansScreen() {
     const { data: plan, error: planError } = await supabase
       .from("plans")
       .select("id")
-      .eq("slug", "explorer")
+      .eq("slug", "explorer") // maps to Active plan in UI
       .single();
     if (planError || !plan) {
       Alert.alert("Error", "Could not find Explorer plan.");
       return;
     }
-    const { error: upsertError } = await supabase
+    // Cancel any existing active subscriptions first
+    await supabase
       .from("subscriptions")
-      .upsert(
-        {
-          user_id: user.id,
-          plan_id: plan.id,
-          status: "active",
-          credits_remaining: 20,
-          current_period_start: new Date().toISOString(),
-          current_period_end: new Date(
-            Date.now() + 30 * 24 * 60 * 60 * 1000
-          ).toISOString(),
-        },
-        { onConflict: "user_id" }
-      );
-    if (upsertError) {
-      Alert.alert("Error", upsertError.message);
+      .update({ status: "cancelled" })
+      .eq("user_id", user.id)
+      .eq("status", "active");
+    // Insert a fresh active subscription
+    const { error: insertError } = await supabase
+      .from("subscriptions")
+      .insert({
+        user_id: user.id,
+        plan_id: plan.id,
+        status: "active",
+        credits_remaining: 20,
+        current_period_start: new Date().toISOString(),
+        current_period_end: new Date(
+          Date.now() + 30 * 24 * 60 * 60 * 1000
+        ).toISOString(),
+      });
+    if (insertError) {
+      Alert.alert("Error", insertError.message);
       return;
     }
-    Alert.alert("Done", "Explorer plan activated! Reload the app.");
+    Alert.alert("Done", "Explorer plan activated!", [
+      { text: "OK", onPress: () => router.replace("/(tabs)") },
+    ]);
   }
 
   return (
@@ -207,6 +231,7 @@ export default function PlansScreen() {
                 <Text style={styles.pricePeriod}>/month</Text>
               </View>
               <Text style={styles.creditsLabel}>{plan.creditsLabel}</Text>
+              <Text style={styles.perVisitLabel}>{plan.perVisit}</Text>
 
               {/* Feature list */}
               <View style={styles.featureList}>
@@ -266,6 +291,24 @@ export default function PlansScreen() {
             activeOpacity={0.75}
           >
             <Text style={styles.devButtonText}>⚡ Dev: Activate Explorer Plan</Text>
+          </TouchableOpacity>
+        )}
+        {__DEV__ && (
+          <TouchableOpacity
+            style={[styles.devButton, { marginTop: 8, borderColor: "#7f1d1d" }]}
+            onPress={async () => {
+              if (!user?.id) return;
+              await supabase
+                .from("subscriptions")
+                .update({ status: "cancelled" })
+                .eq("user_id", user.id);
+              Alert.alert("Cleared", "All subscriptions cancelled.", [
+                { text: "OK", onPress: () => router.replace("/(tabs)") },
+              ]);
+            }}
+            activeOpacity={0.75}
+          >
+            <Text style={[styles.devButtonText, { color: "#f87171" }]}>🗑 Dev: Clear Plan</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -398,7 +441,14 @@ const styles = StyleSheet.create({
   creditsLabel: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
+    marginBottom: 4,
+  },
+  perVisitLabel: {
+    color: colors.brand,
+    fontSize: fontSize.xs,
+    fontWeight: "600",
     marginBottom: spacing.lg,
+    opacity: 0.85,
   },
   featureList: {
     marginBottom: spacing.lg,

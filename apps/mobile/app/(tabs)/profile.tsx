@@ -163,7 +163,7 @@ export default function ProfileScreen() {
                       </Text>
                     </View>
                     <Text style={styles.activityCredits}>
-                      -{booking.credits_used} cr
+                      {booking.credits_used > 0 ? "1 check-in" : "∞"}
                     </Text>
                   </View>
                 );

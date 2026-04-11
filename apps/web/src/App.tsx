@@ -15,6 +15,9 @@ import Scanner from "./pages/Scanner";
 import ActivityLog from "./pages/ActivityLog";
 import DashboardLayout from "./components/DashboardLayout";
 import PartnerLogin from "./pages/PartnerLogin";
+import Partners from "./pages/Partners";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import { ProtectedDashboard } from "./components/ProtectedDashboard";
 
 const queryClient = new QueryClient();
@@ -34,6 +37,10 @@ const App = () => (
           <Route path="/profile" element={<Profile />} />
           {/* Partner Login */}
           <Route path="/partner-login" element={<PartnerLogin />} />
+          {/* Public marketing pages */}
+          <Route path="/partners" element={<Partners />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           {/* Gym Partner Dashboard */}
           <Route
             path="/dashboard"

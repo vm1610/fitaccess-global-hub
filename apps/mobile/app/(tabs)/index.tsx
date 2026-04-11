@@ -5,12 +5,13 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  Animated,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { MapPin, Search, Flame } from "lucide-react-native";
+import { MapPin, Search, Flame, ChevronRight } from "lucide-react-native";
 import { useVenues } from "../../hooks/useVenues";
 import { useSubscription } from "../../hooks/useSubscription";
 import { useAuth } from "../../hooks/useAuth";
@@ -19,11 +20,49 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { VENUE_CATEGORIES } from "../../constants";
 import type { VenueCategoryId } from "../../constants";
 import type { Venue } from "../../lib/database.types";
-import { colors, spacing, radius, fontSize } from "../../theme";
+import { colors, spacing, radius, fontSize, shadows } from "../../theme";
+
+// ─── Greeting helper ────────────────────────────────────────────────────────
+
+function getGreeting(firstName: string | null | undefined): string {
+  const hour = new Date().getHours();
+  const name = firstName ? `, ${firstName}` : "";
+  if (hour >= 5 && hour < 12) return `Good morning${name}`;
+  if (hour >= 12 && hour < 18) return `Good afternoon${name}`;
+  return `Good evening${name}`;
+}
+
+// ─── Skeleton card ──────────────────────────────────────────────────────────
 
 function SkeletonCard() {
+  const shimmer = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmer, {
+          toValue: 1,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shimmer, {
+          toValue: 0,
+          duration: 900,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [shimmer]);
+
+  const opacity = shimmer.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.4, 0.75],
+  });
+
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 20, height: 240, marginBottom: 12 }} />
+    <Animated.View style={[styles.skeletonCard, { opacity }]} />
   );
 }
 
@@ -33,7 +72,7 @@ function SkeletonCard() {
  */
 export default function ExploreScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { subscription, loading: subLoading } = useSubscription(
     user?.id ?? null
   );
@@ -68,13 +107,16 @@ export default function ExploreScreen() {
 
   const featuredVenues = venues.slice(0, 3);
 
+  const firstName = (profile as { first_name?: string } | null)?.first_name ?? null;
+  const greeting = getGreeting(firstName);
+
   if (loading && venues.length === 0) {
     return (
       <SafeAreaView style={styles.container}>
         <ScrollView
           style={styles.scroll}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.header}>
             <View style={styles.locationRow}>
@@ -82,7 +124,10 @@ export default function ExploreScreen() {
               <Text style={styles.locationText}>{cityName}</Text>
             </View>
             <View style={styles.titleRow}>
-              <Text style={styles.screenTitle}>Explore</Text>
+              <View>
+                <Text style={styles.greeting}>{greeting}</Text>
+                <Text style={styles.screenTitle}>Explore</Text>
+              </View>
             </View>
             <Text style={styles.screenSubtitle}>
               Discover gyms and studios near you
@@ -103,7 +148,7 @@ export default function ExploreScreen() {
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
@@ -113,7 +158,10 @@ export default function ExploreScreen() {
             <Text style={styles.locationText}>{cityName}</Text>
           </View>
           <View style={styles.titleRow}>
-            <Text style={styles.screenTitle}>Explore</Text>
+            <View>
+              <Text style={styles.greeting}>{greeting}</Text>
+              <Text style={styles.screenTitle}>Explore</Text>
+            </View>
             <View style={styles.venuePill}>
               <Flame size={13} color="#f97316" />
               <Text style={styles.venueCount}>{venues.length} venues</Text>
@@ -146,16 +194,37 @@ export default function ExploreScreen() {
             style={styles.upgradeBanner}
             activeOpacity={0.8}
           >
-            <Text style={styles.upgradeBannerText}>
-              ✨ Get full access — plans from $19/mo
-            </Text>
+            <View style={styles.upgradeBannerInner}>
+              <View style={styles.upgradeBannerLeft}>
+                <Text style={styles.upgradeBannerLabel}>UPGRADE</Text>
+                <Text style={styles.upgradeBannerTitle}>
+                  Get full access — from $12.99/mo
+                </Text>
+                <Text style={styles.upgradeBannerSub}>
+                  Gyms, pools, climbing walls & more
+                </Text>
+              </View>
+              <View style={styles.upgradeBannerArrow}>
+                <ChevronRight size={20} color={colors.textPrimary} />
+              </View>
+            </View>
           </TouchableOpacity>
         )}
 
         {/* Featured horizontal scroll */}
         {featuredVenues.length > 0 && (
           <View style={styles.featuredSection}>
-            <Text style={styles.sectionTitle}>Featured</Text>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Featured</Text>
+              <TouchableOpacity
+                onPress={() => setActiveCategory("all")}
+                activeOpacity={0.7}
+                style={styles.viewAllBtn}
+              >
+                <Text style={styles.viewAllText}>View all</Text>
+                <ChevronRight size={14} color={colors.brand} />
+              </TouchableOpacity>
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -176,7 +245,7 @@ export default function ExploreScreen() {
                       <View style={styles.featuredGradient} />
                       <View style={styles.featuredCreditBadge}>
                         <Text style={styles.featuredCreditText}>
-                          {venue.credits_required} cr
+                          1 check-in
                         </Text>
                       </View>
                     </View>
@@ -261,6 +330,9 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+  scrollContent: {
+    paddingBottom: 24,
+  },
 
   // ─── Header ────────────────────────────────────────────────────────────
   header: {
@@ -271,7 +343,7 @@ const styles = StyleSheet.create({
   locationRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: 8,
   },
   locationText: {
     color: colors.textSecondary,
@@ -281,9 +353,15 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
     marginBottom: 4,
+  },
+  greeting: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: "500",
+    marginBottom: 2,
   },
   screenTitle: {
     color: colors.textPrimary,
@@ -302,6 +380,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.full,
+    marginBottom: 4,
   },
   venueCount: {
     color: "#fb923c",
@@ -337,31 +416,75 @@ const styles = StyleSheet.create({
   upgradeBanner: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
-    backgroundColor: "rgba(99,102,241,0.15)",
+    backgroundColor: "rgba(99, 102, 241, 0.18)",
     borderWidth: 1,
-    borderColor: "rgba(99,102,241,0.3)",
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.md,
-    alignItems: "center",
+    borderColor: "rgba(99, 102, 241, 0.45)",
+    borderRadius: radius.lg,
+    overflow: "hidden",
+    ...shadows.sm,
   },
-  upgradeBannerText: {
+  upgradeBannerInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: spacing.md,
+  },
+  upgradeBannerLeft: {
+    flex: 1,
+  },
+  upgradeBannerLabel: {
     color: colors.brand,
+    fontSize: fontSize.xs,
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  upgradeBannerTitle: {
+    color: colors.textPrimary,
+    fontSize: fontSize.base,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
+  upgradeBannerSub: {
+    color: colors.textSecondary,
     fontSize: fontSize.sm,
-    fontWeight: "600",
+  },
+  upgradeBannerArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: "rgba(99, 102, 241, 0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: spacing.md,
   },
 
   // ─── Featured section ──────────────────────────────────────────────────
   featuredSection: {
     marginBottom: spacing.lg,
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.lg,
+    marginBottom: 12,
+  },
   sectionTitle: {
     color: colors.textPrimary,
     fontSize: fontSize.lg,
     fontWeight: "700",
-    marginBottom: 12,
-    paddingHorizontal: spacing.lg,
     letterSpacing: -0.3,
+  },
+  viewAllBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  viewAllText: {
+    color: colors.brand,
+    fontSize: fontSize.sm,
+    fontWeight: "600",
   },
   featuredScrollContent: {
     paddingHorizontal: spacing.lg,
@@ -464,5 +587,13 @@ const styles = StyleSheet.create({
   venueList: {
     paddingHorizontal: spacing.lg,
     gap: 14,
+  },
+
+  // ─── Skeleton ────────────────────────────────────────────────────────
+  skeletonCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    height: 240,
+    marginBottom: 12,
   },
 });

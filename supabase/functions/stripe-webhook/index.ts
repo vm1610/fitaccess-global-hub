@@ -91,24 +91,28 @@ Deno.serve(async (req: Request) => {
 
         const creditsRemaining = plan.credits_per_month ?? 0;
 
-        // Upsert subscription: activate if exists, create if not
-        const { error: upsertError } = await supabase
+        // Cancel any existing active subscriptions for this user
+        await supabase
           .from("subscriptions")
-          .upsert(
-            {
-              user_id: supabaseUserId,
-              plan_id: planId,
-              status: "active",
-              credits_remaining: creditsRemaining,
-              current_period_start: currentPeriodStart,
-              current_period_end: currentPeriodEnd,
-              stripe_subscription_id: stripeSubscriptionId,
-            },
-            { onConflict: "user_id" }
-          );
+          .update({ status: "cancelled" })
+          .eq("user_id", supabaseUserId)
+          .eq("status", "active");
 
-        if (upsertError) {
-          console.error("Failed to upsert subscription:", upsertError);
+        // Insert fresh active subscription
+        const { error: insertError } = await supabase
+          .from("subscriptions")
+          .insert({
+            user_id: supabaseUserId,
+            plan_id: planId,
+            status: "active",
+            credits_remaining: creditsRemaining,
+            current_period_start: currentPeriodStart,
+            current_period_end: currentPeriodEnd,
+            stripe_subscription_id: stripeSubscriptionId,
+          });
+
+        if (insertError) {
+          console.error("Failed to insert subscription:", insertError);
         } else {
           console.log(`Subscription activated for user ${supabaseUserId}`);
         }

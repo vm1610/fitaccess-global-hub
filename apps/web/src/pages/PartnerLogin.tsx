@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { QrCode, Mail, Lock, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 const PartnerLogin: React.FC = () => {
@@ -31,91 +32,187 @@ const PartnerLogin: React.FC = () => {
   return (
     <div
       className="min-h-screen flex items-center justify-center p-6"
-      style={{ backgroundColor: "#0f172a" }}
+      style={{ backgroundColor: "#0a0f1e" }}
     >
+      {/* Card */}
       <div
-        className="w-full max-w-md rounded-2xl p-10 shadow-2xl"
-        style={{ backgroundColor: "#1e293b" }}
+        className="w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden"
+        style={{ backgroundColor: "#0f172a" }}
       >
-        {/* Header */}
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-white tracking-tight mb-2">
-            Partner Portal
-          </h1>
-          <p className="text-slate-400 text-sm">
-            Sign in to your gym partner account
-          </p>
-        </div>
+        {/* Indigo top accent bar */}
+        <div
+          className="h-1 w-full"
+          style={{
+            background: "linear-gradient(90deg, #6366f1 0%, #818cf8 100%)",
+          }}
+        />
 
-        {/* Form */}
-        <form onSubmit={handleSignIn} className="flex flex-col gap-5">
-          {/* Email */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="email"
-              className="text-xs font-medium text-slate-400 uppercase tracking-wider"
+        <div className="px-8 pt-8 pb-10">
+          {/* Logo */}
+          <div className="flex flex-col items-center mb-8">
+            <div
+              className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
+              style={{ backgroundColor: "rgba(99,102,241,0.15)" }}
             >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-              placeholder="you@yourgym.com"
-              className="h-12 rounded-lg px-4 text-base text-white placeholder:text-slate-500 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-              style={{ backgroundColor: "#0f172a" }}
-            />
-          </div>
-
-          {/* Password */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="password"
-              className="text-xs font-medium text-slate-400 uppercase tracking-wider"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              placeholder="••••••••"
-              className="h-12 rounded-lg px-4 text-base text-white placeholder:text-slate-500 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-              style={{ backgroundColor: "#0f172a" }}
-            />
-          </div>
-
-          {/* Error message */}
-          {error && (
-            <div className="rounded-lg px-4 py-3 text-sm text-red-300 border border-red-500/30" style={{ backgroundColor: "#2d0a0a" }}>
-              {error}
+              <QrCode className="w-6 h-6" style={{ color: "#818cf8" }} />
             </div>
-          )}
+            <h1 className="text-2xl font-bold text-white tracking-tight">
+              FitAccess
+            </h1>
+            <p
+              className="text-sm font-medium mt-0.5 uppercase tracking-widest"
+              style={{ color: "#818cf8" }}
+            >
+              Partner Portal
+            </p>
+          </div>
 
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="h-12 rounded-lg font-semibold text-base text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mt-1"
-          >
-            {loading ? "Signing in…" : "Sign In"}
-          </button>
-        </form>
+          {/* Form */}
+          <form onSubmit={handleSignIn} className="flex flex-col gap-4">
+            {/* Email */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="email"
+                className="text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "#64748b" }}
+              >
+                Email address
+              </label>
+              <div className="relative">
+                <Mail
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none"
+                  style={{ color: "#475569" }}
+                />
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  placeholder="you@yourgym.com"
+                  className="w-full h-11 rounded-lg pl-10 pr-4 text-sm text-white placeholder:text-slate-600 border transition-all duration-150 focus:outline-none"
+                  style={{
+                    backgroundColor: "#1e293b",
+                    borderColor: "rgba(255,255,255,0.07)",
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = "rgba(99,102,241,0.6)";
+                    e.currentTarget.style.boxShadow =
+                      "0 0 0 3px rgba(99,102,241,0.12)";
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor =
+                      "rgba(255,255,255,0.07)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
+                />
+              </div>
+            </div>
 
-        {/* Footer link */}
-        <div className="mt-6 text-center">
-          <Link
-            to="/"
-            className="text-sm text-slate-500 hover:text-slate-300 transition-colors"
+            {/* Password */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="password"
+                className="text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "#64748b" }}
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none"
+                  style={{ color: "#475569" }}
+                />
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  className="w-full h-11 rounded-lg pl-10 pr-4 text-sm text-white placeholder:text-slate-600 border transition-all duration-150 focus:outline-none"
+                  style={{
+                    backgroundColor: "#1e293b",
+                    borderColor: "rgba(255,255,255,0.07)",
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = "rgba(99,102,241,0.6)";
+                    e.currentTarget.style.boxShadow =
+                      "0 0 0 3px rgba(99,102,241,0.12)";
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor =
+                      "rgba(255,255,255,0.07)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Error */}
+            {error && (
+              <div
+                className="rounded-lg px-4 py-3 text-sm font-medium border"
+                style={{
+                  backgroundColor: "rgba(239,68,68,0.08)",
+                  borderColor: "rgba(239,68,68,0.25)",
+                  color: "#fca5a5",
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-11 rounded-lg font-semibold text-sm text-white flex items-center justify-center gap-2 transition-all duration-150 mt-1 disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ backgroundColor: "#6366f1" }}
+              onMouseEnter={(e) => {
+                if (!loading)
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                    "#4f46e5";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                  "#6366f1";
+              }}
+            >
+              {loading ? (
+                <>
+                  <span
+                    className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
+                  />
+                  Signing in…
+                </>
+              ) : (
+                <>
+                  Sign In
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Footer */}
+          <div
+            className="mt-6 pt-6 border-t text-center"
+            style={{ borderColor: "rgba(255,255,255,0.05)" }}
           >
-            Back to main site
-          </Link>
+            <p className="text-xs" style={{ color: "#475569" }}>
+              Not a partner yet?{" "}
+              <Link
+                to="/partners"
+                className="font-medium transition-colors hover:underline"
+                style={{ color: "#818cf8" }}
+              >
+                Apply at fitaccess.io/partners
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

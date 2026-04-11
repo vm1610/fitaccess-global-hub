@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { supabase } from "../lib/supabase";
 import type { Subscription, Plan } from "../lib/database.types";
 
@@ -47,6 +48,14 @@ export function useSubscription(userId: string | null): SubscriptionState {
     }
 
     fetchSubscription();
+
+    // Refetch whenever the app comes back to the foreground — catches the
+    // case where the user leaves for Stripe checkout and returns.
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") fetchSubscription();
+    });
+
+    return () => listener.remove();
   }, [userId]);
 
   const plan = subscription?.plan;
