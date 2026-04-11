@@ -9,20 +9,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, MapPin, Star, Zap, AlertCircle, CheckCircle } from "lucide-react-native";
+import { ArrowLeft, MapPin, Star, Zap, AlertCircle, CheckCircle, Shield } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { useVenue } from "../../hooks/useVenue";
 import { useAuth } from "../../hooks/useAuth";
 import { useSubscription } from "../../hooks/useSubscription";
 import { VENUE_CATEGORIES, CATEGORY_COLORS } from "../../constants";
-import { colors, spacing, radius, fontSize } from "../../theme";
+import { colors, spacing, radius, fontSize, shadows } from "../../theme";
 import { supabase } from "../../lib/supabase";
 
-/**
- * Venue detail screen — displays full information for a single venue.
- * Navigated to via router.push(`/venue/${venue.id}`).
- */
 export default function VenueDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -38,6 +34,10 @@ export default function VenueDetailScreen() {
     venue
       ? (VENUE_CATEGORIES.find((c) => c.id === venue.category)?.emoji ?? "🏟️")
       : "🏟️";
+  const categoryLabel =
+    venue
+      ? (VENUE_CATEGORIES.find((c) => c.id === venue.category)?.label ?? venue.category)
+      : "";
 
   const canBook =
     !!subscription &&
@@ -48,7 +48,7 @@ export default function VenueDetailScreen() {
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    const creditsLabel = isUnlimited ? "unlimited access" : "1 check-in";
+    const creditsLabel = isUnlimited ? "unlimited access" : "1 check-in from your plan";
 
     Alert.alert(
       "Confirm Booking",
@@ -72,7 +72,7 @@ export default function VenueDetailScreen() {
                 rpcError.message === "no_active_subscription"
                   ? "You need an active plan to book."
                   : rpcError.message === "insufficient_credits"
-                  ? "Not enough credits. Upgrade your plan to continue."
+                  ? "No check-ins left. Upgrade your plan to continue."
                   : "Booking failed. Please try again.";
               Alert.alert("Couldn't Book", msg, [
                 rpcError.message === "insufficient_credits"
@@ -102,20 +102,15 @@ export default function VenueDetailScreen() {
   if (error || !venue) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.backRow}>
-          <TouchableOpacity
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.back();
-            }}
-            style={styles.backButton}
-            activeOpacity={0.75}
-          >
-            <ArrowLeft size={20} color={colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButtonStandalone}
+          activeOpacity={0.75}
+        >
+          <ArrowLeft size={20} color={colors.textPrimary} />
+        </TouchableOpacity>
         <View style={styles.errorWrapper}>
-          <AlertCircle size={40} color={colors.error} />
+          <AlertCircle size={44} color={colors.error} />
           <Text style={styles.errorTitle}>Venue not found</Text>
           <Text style={styles.errorSubtitle}>
             {error ?? "This venue may no longer be available."}
@@ -137,10 +132,14 @@ export default function VenueDetailScreen() {
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 48 }}
       >
-        {/* Hero area */}
-        <View style={[styles.hero, { backgroundColor: `${categoryColor}22` }]}>
+        {/* ── Hero ── */}
+        <View style={[styles.hero, { backgroundColor: `${categoryColor}20` }]}>
+          {/* Depth rings */}
+          <View style={[styles.heroRing, styles.heroRing1, { borderColor: `${categoryColor}15` }]} />
+          <View style={[styles.heroRing, styles.heroRing2, { borderColor: `${categoryColor}0a` }]} />
+
           {/* Back button */}
           <TouchableOpacity
             onPress={() => {
@@ -153,52 +152,58 @@ export default function VenueDetailScreen() {
             <ArrowLeft size={20} color={colors.textPrimary} />
           </TouchableOpacity>
 
+          {/* Category label top-right */}
+          <View style={[styles.heroCategoryTag, { backgroundColor: `${categoryColor}cc` }]}>
+            <Text style={styles.heroCategoryText}>{categoryLabel}</Text>
+          </View>
+
           <Text style={styles.heroEmoji}>{categoryEmoji}</Text>
+
+          {/* Bottom gradient fade */}
+          <View style={styles.heroGradient} />
         </View>
 
-        {/* Main content */}
+        {/* ── Content ── */}
         <View style={styles.content}>
-          {/* Title + category badge */}
+
+          {/* Title row */}
           <View style={styles.titleRow}>
             <Text style={styles.venueName} numberOfLines={2}>
               {venue.name}
             </Text>
-            <View style={[styles.categoryBadge, { backgroundColor: `${categoryColor}33` }]}>
-              <Text style={[styles.categoryBadgeText, { color: categoryColor }]}>
-                {venue.category}
-              </Text>
-            </View>
           </View>
 
-          {/* Location */}
+          {/* Location row */}
           <View style={styles.locationRow}>
-            <MapPin size={14} color={colors.textSecondary} />
+            <MapPin size={13} color={colors.textMuted} />
             <Text style={styles.locationText}>
               {venue.city}, {venue.country}
             </Text>
           </View>
 
-          {/* Stats row: rating + credits */}
+          {/* Stats row */}
           <View style={styles.statsRow}>
-            {venue.rating !== null && (
+            {venue.rating != null && (
               <View style={styles.statCard}>
-                <Star size={16} color={colors.yellow} fill={colors.yellow} />
+                <Star size={14} color={colors.yellow} fill={colors.yellow} />
                 <Text style={styles.statValue}>{venue.rating.toFixed(1)}</Text>
-                {venue.rating_count !== null && (
-                  <Text style={styles.statLabel}>
-                    ({venue.rating_count} reviews)
-                  </Text>
+                {venue.rating_count != null && (
+                  <Text style={styles.statSub}>{venue.rating_count} reviews</Text>
                 )}
               </View>
             )}
-            <View style={[styles.statCard, styles.creditsCard]}>
-              <Zap size={16} color={colors.brand} />
-              <Text style={[styles.statValue, styles.creditsValue]}>1</Text>
-              <Text style={styles.statLabel}>check-in</Text>
+            <View style={[styles.statCard, { flex: 1 }]}>
+              <Zap size={14} color={colors.brand} />
+              <Text style={[styles.statValue, { color: colors.brand }]}>1 check-in</Text>
+              <Text style={styles.statSub}>per visit</Text>
+            </View>
+            <View style={[styles.statCard, { backgroundColor: "rgba(34,197,94,0.08)", borderColor: "rgba(34,197,94,0.2)" }]}>
+              <Shield size={14} color={colors.success} />
+              <Text style={[styles.statValue, { color: colors.success }]}>Verified</Text>
             </View>
           </View>
 
-          {/* Description */}
+          {/* About */}
           {venue.description && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>About</Text>
@@ -224,66 +229,79 @@ export default function VenueDetailScreen() {
           {venue.address && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Address</Text>
-              <Text style={styles.addressText}>{venue.address}</Text>
+              <View style={styles.addressCard}>
+                <MapPin size={14} color={colors.textMuted} />
+                <Text style={styles.addressText}>{venue.address}</Text>
+              </View>
             </View>
           )}
 
-          {/* Booking success state */}
+          {/* How it works reminder */}
+          <View style={styles.howItWorksCard}>
+            {["Walk in and approach the front desk", "Open the QR tab and show your code", "Staff scans it — you're checked in"].map((step, i) => (
+              <View key={i} style={[styles.howRow, i < 2 && styles.howRowBorder]}>
+                <View style={[styles.howBadge, { backgroundColor: categoryColor }]}>
+                  <Text style={styles.howNumber}>{i + 1}</Text>
+                </View>
+                <Text style={styles.howText}>{step}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Booking success card */}
           {booking === "success" && (
             <View style={styles.successCard}>
-              <CheckCircle size={20} color={colors.success} />
+              <CheckCircle size={22} color={colors.success} />
               <View style={styles.successText}>
                 <Text style={styles.successTitle}>You're booked!</Text>
                 <Text style={styles.successSubtitle}>
-                  Show your QR code at the front desk to check in.
+                  Head over to the QR tab and show the code at the front desk.
                 </Text>
               </View>
             </View>
           )}
 
-          {/* Book Now button */}
+          {/* CTA button */}
           {booking === "success" ? (
             <TouchableOpacity
-              style={styles.qrButton}
+              style={[styles.ctaButton, { backgroundColor: colors.success }]}
               onPress={() => router.push("/(tabs)/qr")}
               activeOpacity={0.8}
             >
-              <Zap size={18} color={colors.textPrimary} />
-              <Text style={styles.bookButtonText}>View QR Code</Text>
+              <Zap size={18} color="#fff" />
+              <Text style={styles.ctaButtonText}>View My QR Code</Text>
             </TouchableOpacity>
           ) : booking === "loading" ? (
-            <View style={[styles.bookButton, styles.bookButtonLoading]}>
-              <ActivityIndicator size="small" color={colors.textPrimary} />
-              <Text style={styles.bookButtonText}>Booking...</Text>
+            <View style={[styles.ctaButton, styles.ctaButtonLoading]}>
+              <ActivityIndicator size="small" color="#fff" />
+              <Text style={styles.ctaButtonText}>Booking…</Text>
             </View>
           ) : !subscription ? (
             <TouchableOpacity
-              style={styles.bookButton}
+              style={[styles.ctaButton, styles.ctaButtonSecondary]}
               onPress={() => router.push("/plans")}
               activeOpacity={0.8}
             >
               <Zap size={18} color={colors.textPrimary} />
-              <Text style={styles.bookButtonText}>Get a Plan to Book</Text>
+              <Text style={styles.ctaButtonText}>Get a Plan to Book</Text>
             </TouchableOpacity>
           ) : !canBook ? (
             <TouchableOpacity
-              style={[styles.bookButton, styles.bookButtonWarning]}
+              style={[styles.ctaButton, { backgroundColor: "#92400e" }]}
               onPress={() => router.push("/plans")}
               activeOpacity={0.8}
             >
-              <Zap size={18} color={colors.textPrimary} />
-              <Text style={styles.bookButtonText}>
-                No check-ins left — Upgrade Plan
-              </Text>
+              <Zap size={18} color="#fff" />
+              <Text style={styles.ctaButtonText}>No check-ins left — Upgrade</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={styles.bookButton}
+              style={styles.ctaButton}
               onPress={handleBook}
               activeOpacity={0.8}
             >
-              <Zap size={18} color={colors.textPrimary} />
-              <Text style={styles.bookButtonText}>Book Now</Text>
+              <Zap size={18} color="#fff" />
+              <Text style={styles.ctaButtonText}>Book Now — 1 Check-in</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -293,15 +311,16 @@ export default function VenueDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scroll: {
-    flex: 1,
-  },
-  loadingWrapper: {
-    flex: 1,
+  container: { flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1 },
+  loadingWrapper: { flex: 1, alignItems: "center", justifyContent: "center" },
+
+  backButtonStandalone: {
+    margin: spacing.md,
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -335,17 +354,22 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     fontWeight: "600",
   },
-  backRow: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-  },
-  // Hero
+
+  // ─── Hero ──────────────────────────────────────────────────────────────────
   hero: {
-    height: 240,
+    height: 260,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    overflow: "hidden",
   },
+  heroRing: {
+    position: "absolute",
+    borderWidth: 1,
+    borderRadius: 9999,
+  },
+  heroRing1: { width: 200, height: 200 },
+  heroRing2: { width: 320, height: 320 },
   backButton: {
     position: "absolute",
     top: spacing.md,
@@ -353,43 +377,55 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.full,
-    backgroundColor: "rgba(15, 23, 42, 0.7)",
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
+    ...shadows.sm,
+  },
+  heroCategoryTag: {
+    position: "absolute",
+    top: spacing.md,
+    right: spacing.md,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+    zIndex: 10,
+  },
+  heroCategoryText: {
+    color: "#fff",
+    fontSize: fontSize.xs,
+    fontWeight: "700",
+    textTransform: "capitalize",
   },
   heroEmoji: {
-    fontSize: 72,
+    fontSize: 80,
+    zIndex: 1,
   },
-  // Content
+  heroGradient: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: colors.background,
+    opacity: 0.7,
+  },
+
+  // ─── Content ───────────────────────────────────────────────────────────────
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.md,
   },
   titleRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: 6,
   },
   venueName: {
-    flex: 1,
     color: colors.textPrimary,
-    fontSize: fontSize.xxl,
-    fontWeight: "700",
-    lineHeight: 30,
-  },
-  categoryBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    marginTop: 4,
-  },
-  categoryBadgeText: {
-    fontSize: fontSize.xs,
-    fontWeight: "600",
-    textTransform: "capitalize",
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+    lineHeight: 32,
   },
   locationRow: {
     flexDirection: "row",
@@ -398,10 +434,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   locationText: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
     fontSize: fontSize.sm,
   },
-  // Stats
+
+  // ─── Stats ─────────────────────────────────────────────────────────────────
   statsRow: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -410,31 +447,26 @@ const styles = StyleSheet.create({
   statCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: 10,
     borderRadius: radius.md,
-  },
-  creditsCard: {
-    flex: 1,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.05)",
   },
   statValue: {
     color: colors.textPrimary,
-    fontSize: fontSize.base,
+    fontSize: fontSize.sm,
     fontWeight: "700",
   },
-  creditsValue: {
-    color: colors.brand,
-  },
-  statLabel: {
-    color: colors.textSecondary,
+  statSub: {
+    color: colors.textMuted,
     fontSize: fontSize.xs,
   },
-  // Sections
-  section: {
-    marginBottom: spacing.lg,
-  },
+
+  // ─── Sections ──────────────────────────────────────────────────────────────
+  section: { marginBottom: spacing.lg },
   sectionTitle: {
     color: colors.textPrimary,
     fontSize: fontSize.base,
@@ -444,22 +476,20 @@ const styles = StyleSheet.create({
   description: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
-    lineHeight: 20,
+    lineHeight: 22,
   },
-  addressText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
-    lineHeight: 20,
-  },
-  // Amenity chips
+
+  // ─── Amenity chips ──────────────────────────────────────────────────────────
   chipsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: 8,
   },
   chip: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.full,
   },
@@ -468,21 +498,75 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: "500",
   },
-  // Success card
+
+  // ─── Address ────────────────────────────────────────────────────────────────
+  addressCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.05)",
+  },
+  addressText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    lineHeight: 20,
+    flex: 1,
+  },
+
+  // ─── How it works ────────────────────────────────────────────────────────────
+  howItWorksCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.05)",
+    marginBottom: spacing.lg,
+    overflow: "hidden",
+  },
+  howRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: spacing.md,
+  },
+  howRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.05)",
+  },
+  howBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  howNumber: {
+    color: "#fff",
+    fontSize: fontSize.xs,
+    fontWeight: "800",
+  },
+  howText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    flex: 1,
+  },
+
+  // ─── Success ────────────────────────────────────────────────────────────────
   successCard: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.sm,
-    backgroundColor: `${colors.success}15`,
+    backgroundColor: "rgba(34,197,94,0.1)",
     borderWidth: 1,
-    borderColor: `${colors.success}40`,
+    borderColor: "rgba(34,197,94,0.3)",
     borderRadius: radius.lg,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  successText: {
-    flex: 1,
-  },
+  successText: { flex: 1 },
   successTitle: {
     color: colors.success,
     fontSize: fontSize.base,
@@ -494,36 +578,31 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     lineHeight: 18,
   },
-  // Book button
-  bookButton: {
+
+  // ─── CTA Button ─────────────────────────────────────────────────────────────
+  ctaButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
+    gap: 8,
     backgroundColor: colors.brand,
-    paddingVertical: 16,
+    paddingVertical: 18,
     borderRadius: radius.lg,
     marginTop: spacing.sm,
+    ...shadows.md,
   },
-  bookButtonLoading: {
+  ctaButtonLoading: {
     opacity: 0.7,
   },
-  bookButtonWarning: {
-    backgroundColor: "#b45309",
+  ctaButtonSecondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.brand,
   },
-  bookButtonText: {
-    color: colors.textPrimary,
+  ctaButtonText: {
+    color: "#fff",
     fontSize: fontSize.base,
     fontWeight: "700",
-  },
-  qrButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.success,
-    paddingVertical: 16,
-    borderRadius: radius.lg,
-    marginTop: spacing.sm,
+    letterSpacing: 0.2,
   },
 });
