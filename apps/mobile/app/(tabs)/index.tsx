@@ -21,6 +21,7 @@ import { VENUE_CATEGORIES } from "../../constants";
 import type { VenueCategoryId } from "../../constants";
 import type { Venue } from "../../lib/database.types";
 import { colors, spacing, radius, fontSize, shadows } from "../../theme";
+import { distanceKm, formatDistance } from "../../hooks/useVenueSessions";
 
 // ─── Greeting helper ────────────────────────────────────────────────────────
 
@@ -253,9 +254,16 @@ export default function ExploreScreen() {
                       <Text style={styles.featuredName} numberOfLines={1}>
                         {venue.name}
                       </Text>
-                      <Text style={styles.featuredMeta} numberOfLines={1}>
-                        {venue.city}
-                      </Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <Text style={styles.featuredMeta} numberOfLines={1}>
+                          {venue.city}
+                        </Text>
+                        {userLat != null && userLng != null && venue.lat != null && venue.lng != null && (
+                          <Text style={{ color: colors.brand, fontSize: 10, fontWeight: "700" }}>
+                            {formatDistance(distanceKm(userLat, userLng, venue.lat, venue.lng))}
+                          </Text>
+                        )}
+                      </View>
                     </View>
                   </TouchableOpacity>
                 );
@@ -313,6 +321,8 @@ export default function ExploreScreen() {
                 venue={venue}
                 onPress={handleVenuePress}
                 variant="full"
+                userLat={userLat}
+                userLng={userLng}
               />
             ))}
           </View>

@@ -1,13 +1,16 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { MapPin, Star } from "lucide-react-native";
+import { MapPin, Star, Navigation } from "lucide-react-native";
 import type { Venue } from "../lib/database.types";
 import { VENUE_CATEGORIES, CATEGORY_COLORS } from "../constants";
 import { colors, fontSize, spacing, radius, shadows } from "../theme";
+import { distanceKm, formatDistance, CLASS_CATEGORIES } from "../hooks/useVenueSessions";
 
 interface VenueCardProps {
   venue: Venue;
   onPress: (venue: Venue) => void;
   variant?: "full" | "compact";
+  userLat?: number;
+  userLng?: number;
 }
 
 /** Maps ISO-3166 alpha-2 country codes to flag emoji. */
@@ -21,13 +24,22 @@ function countryFlag(code: string | null | undefined): string {
   return map[code.toUpperCase()] ?? "🌍";
 }
 
-export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) {
+export function VenueCard({ venue, onPress, variant = "full", userLat, userLng }: VenueCardProps) {
   const emoji =
     VENUE_CATEGORIES.find((c) => c.id === venue.category)?.emoji ?? "🏟️";
   const color =
     CATEGORY_COLORS[venue.category as keyof typeof CATEGORY_COLORS] ?? colors.brand;
   const categoryLabel =
     VENUE_CATEGORIES.find((c) => c.id === venue.category)?.label ?? venue.category;
+
+  // Distance from user
+  const distStr =
+    userLat != null && userLng != null && venue.lat != null && venue.lng != null
+      ? formatDistance(distanceKm(userLat, userLng, venue.lat, venue.lng))
+      : null;
+
+  // Whether venue has scheduled classes
+  const hasClasses = CLASS_CATEGORIES.has(venue.category);
 
   // Show up to 3 amenity preview tags
   const amenityPreview = venue.amenities?.slice(0, 3) ?? [];
@@ -63,7 +75,14 @@ export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) 
             <Text style={styles.ratingStarMini}>★</Text>
             <Text style={styles.ratingTextMini}>{venue.rating?.toFixed(1)}</Text>
           </View>
-          <Text style={styles.creditsMini}>1 check-in</Text>
+          {distStr ? (
+            <View style={styles.distanceMini}>
+              <Navigation size={9} color={colors.brand} />
+              <Text style={styles.distanceTextMini}>{distStr}</Text>
+            </View>
+          ) : (
+            <Text style={styles.creditsMini}>1 check-in</Text>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -116,6 +135,17 @@ export function VenueCard({ venue, onPress, variant = "full" }: VenueCardProps) 
           <Text style={styles.fullLocation}>
             {countryFlag(venue.country)} {venue.city}
           </Text>
+          {distStr && (
+            <View style={styles.distancePill}>
+              <Navigation size={9} color={colors.brand} />
+              <Text style={styles.distancePillText}>{distStr}</Text>
+            </View>
+          )}
+          {hasClasses && (
+            <View style={styles.classPill}>
+              <Text style={styles.classPillText}>Classes</Text>
+            </View>
+          )}
         </View>
 
         {/* Amenity preview */}
@@ -357,5 +387,42 @@ const styles = StyleSheet.create({
     color: colors.brand,
     fontSize: 11,
     fontWeight: "600",
+  },
+  distanceMini: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  distanceTextMini: {
+    color: colors.brand,
+    fontSize: fontSize.xs,
+    fontWeight: "600",
+  },
+  distancePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(99,102,241,0.12)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    marginLeft: 6,
+  },
+  distancePillText: {
+    color: colors.brand,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  classPill: {
+    backgroundColor: "rgba(34,197,94,0.1)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    marginLeft: 4,
+  },
+  classPillText: {
+    color: colors.success,
+    fontSize: 10,
+    fontWeight: "700",
   },
 });
