@@ -78,7 +78,7 @@ const HeroSection = () => {
             {/* Stat pills */}
             <div className="flex flex-wrap gap-3">
               {[
-                '500+ Venues',
+                'One QR Code',
                 '8 Disciplines',
                 'Cancel Anytime',
               ].map((stat) => (

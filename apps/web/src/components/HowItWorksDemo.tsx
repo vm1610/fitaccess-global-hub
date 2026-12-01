@@ -152,7 +152,7 @@ const HowItWorksDemo = () => {
               </div>
               <h3 className="font-semibold mb-2">Global Access</h3>
               <p className="text-sm text-muted-foreground">
-                One membership works at partner gyms in 50+ countries
+                One membership works at partner gyms wherever you travel
               </p>
             </div>
           </div>

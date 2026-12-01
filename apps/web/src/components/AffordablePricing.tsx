@@ -25,10 +25,10 @@ const AffordablePricing = () => {
       price: "$29-99",
       period: "per month",
       limitations: [
-        "Access to 10,000+ gyms worldwide",
+        "Access to every partner venue",
         "No contracts - cancel anytime",
         "No initiation fees",
-        "Works in 50+ countries",
+        "Works in every city we partner in",
         "Pause membership when traveling"
       ],
       color: "bg-gradient-to-br from-purple-50 to-pink-50",
@@ -106,7 +106,7 @@ const AffordablePricing = () => {
               <h4 className="font-semibold mb-3 text-green-600">With FitAccess</h4>
               <ul className="space-y-2 text-sm">
                 <li>• FitAccess Unlimited: $99/month</li>
-                <li>• Access to 50+ gyms in her city</li>
+                <li>• Access to partner gyms in her city</li>
                 <li>• Works when traveling for business</li>
                 <li>• No contracts or hidden fees</li>
                 <li className="font-semibold pt-2 border-t text-green-600">Total: $99/month (78% savings!)</li>

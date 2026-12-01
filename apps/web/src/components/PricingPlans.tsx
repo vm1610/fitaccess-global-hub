@@ -16,7 +16,7 @@ const PricingPlans = () => {
       popular: false,
       features: [
         '8 gym visits per month',
-        'Access to 10,000+ gyms worldwide',
+        'Access to every partner venue',
         'Mobile app with QR access',
         'Basic customer support',
         'Class booking up to 24hrs ahead'
@@ -31,7 +31,7 @@ const PricingPlans = () => {
       popular: true,
       features: [
         '27 gym visits per month',
-        'Access to 10,000+ gyms worldwide',
+        'Access to every partner venue',
         'Dynamic QR code system',
         'Priority customer support',
         'Class booking up to 7 days ahead',
@@ -48,7 +48,7 @@ const PricingPlans = () => {
       popular: false,
       features: [
         'Unlimited gym visits',
-        'Access to 10,000+ gyms worldwide',
+        'Access to every partner venue',
         'Premium QR code features',
         '24/7 premium support',
         'Class booking up to 30 days ahead',
