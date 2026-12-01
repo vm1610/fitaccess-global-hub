@@ -122,7 +122,7 @@ const Partners = () => {
           contact_name: form.contact_name,
           email: form.email,
           phone: form.phone || null,
-          monthly_capacity: form.monthly_capacity || null,
+          monthly_capacity: form.monthly_capacity ? Number(form.monthly_capacity) : null,
           notes: form.notes || null,
         },
       ]);

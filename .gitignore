@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# Environment files
+.env
+.env.*
+!.env.example
