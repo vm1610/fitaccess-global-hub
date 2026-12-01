@@ -15,7 +15,8 @@ interface ValidateResult {
   success: boolean;
   user_name?: string;
   plan_name?: string;
-  credits_remaining?: number;
+  credits_remaining?: number | null;
+  was_prebooked?: boolean;
   message?: string;
 }
 
@@ -55,6 +56,7 @@ const Scanner: React.FC = () => {
   const [token, setToken] = useState("");
   const [venueId, setVenueId] = useState("");
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [venuesLoaded, setVenuesLoaded] = useState(false);
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [result, setResult] = useState<ValidateResult | null>(null);
   const [lastResult, setLastResult] = useState<ValidateResult | null>(null);
@@ -66,18 +68,22 @@ const Scanner: React.FC = () => {
   // Fetch active venues from Supabase
   useEffect(() => {
     const fetchVenues = async () => {
+      // Only the venues this partner account is linked to (venue_partners).
       const { data, error } = await supabase
-        .from("venues")
-        .select("id, name, city")
-        .eq("is_active", true)
-        .order("name");
+        .from("venue_partners")
+        .select("venues(id, name, city)");
 
       if (!error && data) {
-        setVenues(data as Venue[]);
-        if (data.length > 0 && !venueId) {
-          setVenueId(data[0].id);
+        const linked = (data as unknown as { venues: Venue | null }[])
+          .map((row) => row.venues)
+          .filter((v): v is Venue => v !== null)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        setVenues(linked);
+        if (linked.length > 0 && !venueId) {
+          setVenueId(linked[0].id);
         }
       }
+      setVenuesLoaded(true);
     };
     fetchVenues();
   }, []);
@@ -225,7 +231,7 @@ const Scanner: React.FC = () => {
                 <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#6ee7b7" }}>
                   Credits Left
                 </p>
-                <p className="text-base font-bold text-white">{result.credits_remaining}</p>
+                <p className="text-base font-bold text-white">{result.credits_remaining ?? "Unlimited"}</p>
               </div>
             )}
           </div>
@@ -419,7 +425,7 @@ const Scanner: React.FC = () => {
               >
                 {venues.length === 0 && (
                   <SelectItem value="loading" disabled>
-                    Loading venues…
+                    {venuesLoaded ? "No venues linked to this account" : "Loading venues…"}
                   </SelectItem>
                 )}
                 {venues.map((v) => (

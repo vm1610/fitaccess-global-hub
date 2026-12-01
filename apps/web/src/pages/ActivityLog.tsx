@@ -107,16 +107,19 @@ const ActivityLog: React.FC = () => {
   // Fetch venues
   useEffect(() => {
     const fetchVenues = async () => {
+      // Only the venues this partner account is linked to (venue_partners).
       const { data, error } = await supabase
-        .from("venues")
-        .select("id, name, city")
-        .eq("is_active", true)
-        .order("name");
+        .from("venue_partners")
+        .select("venues(id, name, city)");
 
       if (!error && data) {
-        setVenues(data as Venue[]);
-        if (data.length > 0) {
-          setVenueId(data[0].id);
+        const linked = (data as unknown as { venues: Venue | null }[])
+          .map((row) => row.venues)
+          .filter((v): v is Venue => v !== null)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        setVenues(linked);
+        if (linked.length > 0) {
+          setVenueId(linked[0].id);
         }
       }
     };

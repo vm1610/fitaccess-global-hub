@@ -114,6 +114,51 @@ export type Database = {
           },
         ]
       }
+      partner_leads: {
+        Row: {
+          category: string
+          city: string
+          contact_name: string
+          country: string
+          created_at: string | null
+          email: string
+          gym_name: string
+          id: string
+          monthly_capacity: number | null
+          notes: string | null
+          phone: string | null
+          status: string
+        }
+        Insert: {
+          category: string
+          city: string
+          contact_name: string
+          country?: string
+          created_at?: string | null
+          email: string
+          gym_name: string
+          id?: string
+          monthly_capacity?: number | null
+          notes?: string | null
+          phone?: string | null
+          status?: string
+        }
+        Update: {
+          category?: string
+          city?: string
+          contact_name?: string
+          country?: string
+          created_at?: string | null
+          email?: string
+          gym_name?: string
+          id?: string
+          monthly_capacity?: number | null
+          notes?: string | null
+          phone?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           created_at: string | null
@@ -271,6 +316,20 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_partners: {
+        Row: { created_at: string | null; user_id: string; venue_id: string }
+        Insert: { created_at?: string | null; user_id: string; venue_id: string }
+        Update: { created_at?: string | null; user_id?: string; venue_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "venue_partners_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
             referencedColumns: ["id"]
           },
         ]

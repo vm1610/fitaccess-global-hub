@@ -21,10 +21,10 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { plan_slug, user_id } = await req.json();
+    const { plan_slug } = await req.json();
 
-    if (!plan_slug || !user_id) {
-      return ok({ success: false, error: "Missing plan_slug or user_id" });
+    if (!plan_slug) {
+      return ok({ success: false, error: "Missing plan_slug" });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -38,6 +38,15 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+
+    // The user comes from their verified JWT, never from the request body,
+    // so nobody can start a checkout (or create a Stripe customer) for someone else.
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: authData, error: authError } = await supabase.auth.getUser(jwt);
+    if (authError || !authData?.user) {
+      return ok({ success: false, error: "Please sign in again." });
+    }
+    const user_id = authData.user.id;
 
     const stripe = new Stripe(stripeSecretKey, {
       apiVersion: "2024-04-10",
@@ -59,12 +68,7 @@ Deno.serve(async (req: Request) => {
       return ok({ success: false, error: "This plan is not yet available for purchase." });
     }
 
-    // 2. Get auth user (email)
-    const { data: authData, error: authError } = await supabase.auth.admin.getUserById(user_id);
-    if (authError || !authData?.user) {
-      console.error("getUserById error:", authError);
-      return ok({ success: false, error: "Could not find user account." });
-    }
+    // 2. Email for the Stripe customer
     const userEmail = authData.user.email;
 
     // 3. Get or create profile

@@ -15,26 +15,16 @@ import { useAuth } from "../../hooks/useAuth";
 import { useSubscription } from "../../hooks/useSubscription";
 import { useBookings } from "../../hooks/useBookings";
 import { LoadingScreen } from "../../components/ui/LoadingScreen";
-import { QR_TOKEN_TTL_SECONDS, QR_TOKEN_PREFIX, VENUE_CATEGORIES } from "../../constants";
+import { QR_TOKEN_TTL_SECONDS, VENUE_CATEGORIES } from "../../constants";
 import { colors, spacing, radius, fontSize, shadows } from "../../theme";
 import { supabase } from "../../lib/supabase";
 
-function generateToken(userId: string): string {
-  const ts = Math.floor(Date.now() / 1000);
-  const rand = Math.random().toString(36).substring(2, 10);
-  return `${QR_TOKEN_PREFIX}-${userId.substring(0, 8)}-${ts}-${rand}`.toUpperCase();
-}
-
-async function saveToken(userId: string, token: string): Promise<void> {
-  try {
-    await supabase.from("access_tokens").insert({
-      user_id: userId,
-      token,
-      expires_at: new Date(Date.now() + QR_TOKEN_TTL_SECONDS * 1000).toISOString(),
-    });
-  } catch {
-    // Non-fatal — QR display must not be blocked.
-  }
+// Codes are created by the server (issue_access_token) from a secure random
+// source, so a client can't forge or predict one.
+async function requestToken(): Promise<string | null> {
+  const { data, error } = await supabase.rpc("issue_access_token").single();
+  if (error || !data) return null;
+  return (data as { token: string }).token;
 }
 
 export default function QRScreen() {
@@ -66,14 +56,16 @@ export default function QRScreen() {
     Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
   }, [fadeAnim]);
 
+  async function refreshToken() {
+    const t = await requestToken();
+    setToken(t);
+    setSecondsLeft(QR_TOKEN_TTL_SECONDS);
+    return t;
+  }
+
   // Init token
   useEffect(() => {
-    if (user?.id) {
-      const t = generateToken(user.id);
-      setToken(t);
-      setSecondsLeft(QR_TOKEN_TTL_SECONDS);
-      saveToken(user.id, t);
-    }
+    if (user?.id) refreshToken();
   }, [user?.id]);
 
   // Countdown + auto-refresh
@@ -82,9 +74,7 @@ export default function QRScreen() {
     const interval = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
-          const t = generateToken(user.id!);
-          setToken(t);
-          saveToken(user.id!, t);
+          refreshToken();
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           return QR_TOKEN_TTL_SECONDS;
         }
@@ -97,10 +87,7 @@ export default function QRScreen() {
   function handleRefresh() {
     if (!user?.id) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const t = generateToken(user.id);
-    setToken(t);
-    setSecondsLeft(QR_TOKEN_TTL_SECONDS);
-    saveToken(user.id, t);
+    refreshToken();
   }
 
   async function handleCancelBooking() {

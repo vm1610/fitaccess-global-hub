@@ -1,3 +1,7 @@
+// Partner dashboard calls this when a member's QR code is scanned.
+// All the checks and credit changes happen in the check_in() SQL function,
+// which runs as the calling partner (their JWT), so it can verify they
+// actually run the venue and do the whole check-in in one transaction.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -6,169 +10,70 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const ERROR_MESSAGES: Record<string, string> = {
+  not_authenticated: "Please sign in to the partner dashboard again.",
+  not_venue_partner: "Your account isn't set up as a partner for this venue.",
+  invalid_token: "Invalid, expired, or already-used QR code.",
+  no_active_subscription: "This member doesn't have an active plan.",
+  insufficient_credits: "This member doesn't have enough check-ins left.",
+};
+
+// The dashboard reads { success, message } from a 200 response, so failures
+// are reported in the body rather than as HTTP errors.
+function reply(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req: Request) => {
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ success: false, message: "Method not allowed" }, 405);
 
-  if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({ success: false, error: "Method not allowed" }),
-      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) return reply({ success: false, message: ERROR_MESSAGES.not_authenticated });
 
+  let token: unknown, venueId: unknown;
   try {
-    const { token, venue_id } = await req.json();
-
-    if (!token || !venue_id) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Missing required fields: token and venue_id" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const supabase = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    // Step 1: Verify token exists, is unexpired, and unused
-    const { data: accessToken, error: tokenError } = await supabase
-      .from("access_tokens")
-      .select("id, user_id, expires_at, used_at")
-      .eq("token", token)
-      .gt("expires_at", new Date().toISOString())
-      .is("used_at", null)
-      .single();
-
-    if (tokenError || !accessToken) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid, expired, or already-used QR code" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const userId = accessToken.user_id;
-
-    // Step 2 & 3: Get user's active subscription joined with plan
-    const { data: subscription, error: subError } = await supabase
-      .from("subscriptions")
-      .select(`
-        id,
-        credits_remaining,
-        status,
-        plans (
-          id,
-          name,
-          credits_per_month
-        )
-      `)
-      .eq("user_id", userId)
-      .eq("status", "active")
-      .single();
-
-    if (subError || !subscription) {
-      return new Response(
-        JSON.stringify({ success: false, error: "No active subscription found" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const plan = subscription.plans as { id: string; name: string; credits_per_month: number | null };
-    const isUnlimited = plan.credits_per_month === null;
-
-    // Check credits for non-unlimited plans
-    if (!isUnlimited && subscription.credits_remaining <= 0) {
-      return new Response(
-        JSON.stringify({ success: false, error: "No credits remaining" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Step 4: Mark token as used
-    const { error: markUsedError } = await supabase
-      .from("access_tokens")
-      .update({ used_at: new Date().toISOString() })
-      .eq("token", token);
-
-    if (markUsedError) {
-      console.error("Failed to mark token as used:", markUsedError);
-      return new Response(
-        JSON.stringify({ success: false, error: "Failed to process check-in" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Step 5: Deduct 1 credit (skip for unlimited)
-    let creditsRemaining = subscription.credits_remaining;
-
-    if (!isUnlimited) {
-      const { data: updatedSub, error: deductError } = await supabase
-        .from("subscriptions")
-        .update({ credits_remaining: subscription.credits_remaining - 1 })
-        .eq("user_id", userId)
-        .eq("status", "active")
-        .gt("credits_remaining", 0)
-        .select("credits_remaining")
-        .single();
-
-      if (deductError || !updatedSub) {
-        console.error("Failed to deduct credit:", deductError);
-        return new Response(
-          JSON.stringify({ success: false, error: "Failed to deduct credit" }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      creditsRemaining = updatedSub.credits_remaining;
-    }
-
-    // Step 6: Create booking record
-    const creditsUsed = isUnlimited ? 0 : 1;
-
-    const { error: bookingError } = await supabase
-      .from("bookings")
-      .insert({
-        user_id: userId,
-        venue_id: venue_id,
-        status: "checked_in",
-        credits_used: creditsUsed,
-        checked_in_at: new Date().toISOString(),
-        booked_at: new Date().toISOString(),
-      });
-
-    if (bookingError) {
-      console.error("Failed to create booking:", bookingError);
-      // Non-fatal — check-in already happened; log and continue
-    }
-
-    // Step 7: Get user's name from profile
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", userId)
-      .single();
-
-    const userName = profile?.full_name ?? "Member";
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        user_name: userName,
-        plan_name: plan.name,
-        credits_remaining: isUnlimited ? null : creditsRemaining,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  } catch (err) {
-    console.error("Unexpected error:", err);
-    return new Response(
-      JSON.stringify({ success: false, error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    ({ token, venue_id: venueId } = await req.json());
+  } catch {
+    return reply({ success: false, message: "Invalid request body" }, 400);
   }
+  if (typeof token !== "string" || typeof venueId !== "string" || !token || !venueId) {
+    return reply({ success: false, message: "Missing token or venue_id" }, 400);
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    {
+      global: { headers: { Authorization: authHeader } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    },
+  );
+
+  const { data, error } = await supabase
+    .rpc("check_in", { p_token: token.trim(), p_venue_id: venueId })
+    .single();
+
+  if (error) {
+    const known = ERROR_MESSAGES[error.message];
+    if (!known) console.error("check_in failed:", error);
+    return reply({ success: false, message: known ?? "Check-in failed. Please try again." });
+  }
+
+  const row = data as {
+    user_name: string;
+    plan_name: string;
+    credits_remaining: number | null;
+    was_prebooked: boolean;
+  };
+  return reply({
+    success: true,
+    user_name: row.user_name,
+    plan_name: row.plan_name,
+    credits_remaining: row.credits_remaining,
+    was_prebooked: row.was_prebooked,
+  });
 });

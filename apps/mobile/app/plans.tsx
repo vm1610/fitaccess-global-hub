@@ -87,20 +87,11 @@ export default function PlansScreen() {
 
     setLoadingPlan(slug);
     try {
-      const res = await fetch(
-        "https://iyaqxfomappdlngrlxiz.supabase.co/functions/v1/create-checkout",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5YXF4Zm9tYXBwZGxuZ3JseGl6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjEwNjAsImV4cCI6MjA5MTIzNzA2MH0.rfjvoFe5sfJX8M3xGsre24sQwX9Fabm0zxLap0Ofkzw`,
-          },
-          body: JSON.stringify({ plan_slug: slug, user_id: user.id }),
-        }
-      );
-
-      const data = await res.json();
-      console.log("create-checkout response:", JSON.stringify(data));
+      // invoke() sends the signed-in user's JWT; the function reads the user from it.
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { plan_slug: slug },
+      });
+      if (error) throw error;
 
       if (!data?.success) {
         const msg = data?.error ?? "Something went wrong. Please try again.";
@@ -121,45 +112,6 @@ export default function PlansScreen() {
   }
 
   const activePlanSlug = subscription?.plan?.slug as PlanSlug | undefined;
-
-  async function handleDevActivate() {
-    if (!user?.id) return;
-    const { data: plan, error: planError } = await supabase
-      .from("plans")
-      .select("id")
-      .eq("slug", "explorer") // maps to Active plan in UI
-      .single();
-    if (planError || !plan) {
-      Alert.alert("Error", "Could not find Explorer plan.");
-      return;
-    }
-    // Cancel any existing active subscriptions first
-    await supabase
-      .from("subscriptions")
-      .update({ status: "cancelled" })
-      .eq("user_id", user.id)
-      .eq("status", "active");
-    // Insert a fresh active subscription
-    const { error: insertError } = await supabase
-      .from("subscriptions")
-      .insert({
-        user_id: user.id,
-        plan_id: plan.id,
-        status: "active",
-        credits_remaining: 20,
-        current_period_start: new Date().toISOString(),
-        current_period_end: new Date(
-          Date.now() + 30 * 24 * 60 * 60 * 1000
-        ).toISOString(),
-      });
-    if (insertError) {
-      Alert.alert("Error", insertError.message);
-      return;
-    }
-    Alert.alert("Done", "Explorer plan activated!", [
-      { text: "OK", onPress: () => router.replace("/(tabs)") },
-    ]);
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -284,33 +236,6 @@ export default function PlansScreen() {
           settings.
         </Text>
 
-        {__DEV__ && (
-          <TouchableOpacity
-            style={styles.devButton}
-            onPress={handleDevActivate}
-            activeOpacity={0.75}
-          >
-            <Text style={styles.devButtonText}>⚡ Dev: Activate Explorer Plan</Text>
-          </TouchableOpacity>
-        )}
-        {__DEV__ && (
-          <TouchableOpacity
-            style={[styles.devButton, { marginTop: 8, borderColor: "#7f1d1d" }]}
-            onPress={async () => {
-              if (!user?.id) return;
-              await supabase
-                .from("subscriptions")
-                .update({ status: "cancelled" })
-                .eq("user_id", user.id);
-              Alert.alert("Cleared", "All subscriptions cancelled.", [
-                { text: "OK", onPress: () => router.replace("/(tabs)") },
-              ]);
-            }}
-            activeOpacity={0.75}
-          >
-            <Text style={[styles.devButtonText, { color: "#f87171" }]}>🗑 Dev: Clear Plan</Text>
-          </TouchableOpacity>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -499,17 +424,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: spacing.sm,
     lineHeight: 18,
-  },
-  devButton: {
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#334155",
-    alignItems: "center",
-  },
-  devButtonText: {
-    color: "#64748b",
-    fontSize: 13,
   },
 });

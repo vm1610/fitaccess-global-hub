@@ -85,10 +85,9 @@ export default function VenueDetailScreen() {
           text: "Book Now",
           onPress: async () => {
             setBooking("loading");
+            // The server works out the user and the price; the client only says where.
             const { error: rpcError } = await supabase.rpc("book_venue", {
-              p_user_id: user.id,
               p_venue_id: venue.id,
-              p_credits_required: venue.credits_required,
             });
             if (rpcError) {
               setBooking("idle");
@@ -98,6 +97,8 @@ export default function VenueDetailScreen() {
                   ? "You need an active plan to book."
                   : rpcError.message === "insufficient_credits"
                   ? "No check-ins left. Upgrade your plan."
+                  : rpcError.message === "already_booked"
+                  ? "You already have a booking here. Show your QR code at the front desk."
                   : "Booking failed. Please try again.";
               Alert.alert("Couldn't Book", msg, [
                 rpcError.message === "insufficient_credits"

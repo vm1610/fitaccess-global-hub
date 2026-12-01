@@ -5,7 +5,6 @@ export const APP_NAME = "FitAccess";
 
 // ─── QR Tokens ───────────────────────────────────────────────────────────────
 export const QR_TOKEN_TTL_SECONDS = 300; // 5 minutes
-export const QR_TOKEN_PREFIX = "FA";
 
 // ─── Venue Categories ─────────────────────────────────────────────────────────
 export const VENUE_CATEGORIES = [

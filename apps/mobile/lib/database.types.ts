@@ -275,6 +275,51 @@ export type Database = {
           },
         ]
       }
+      venue_partners: {
+        Row: { created_at: string | null; user_id: string; venue_id: string }
+        Insert: { created_at?: string | null; user_id: string; venue_id: string }
+        Update: { created_at?: string | null; user_id?: string; venue_id?: string }
+        Relationships: []
+      }
+      venue_sessions: {
+        Row: {
+          class_name: string
+          created_at: string | null
+          day_of_week: number
+          duration_minutes: number
+          id: string
+          instructor: string | null
+          is_active: boolean
+          max_spots: number
+          start_time: string
+          venue_id: string
+        }
+        Insert: {
+          class_name: string
+          created_at?: string | null
+          day_of_week: number
+          duration_minutes?: number
+          id?: string
+          instructor?: string | null
+          is_active?: boolean
+          max_spots?: number
+          start_time: string
+          venue_id: string
+        }
+        Update: {
+          class_name?: string
+          created_at?: string | null
+          day_of_week?: number
+          duration_minutes?: number
+          id?: string
+          instructor?: string | null
+          is_active?: boolean
+          max_spots?: number
+          start_time?: string
+          venue_id?: string
+        }
+        Relationships: []
+      }
       venues: {
         Row: {
           address: string | null
@@ -347,12 +392,30 @@ export type Database = {
     }
     Functions: {
       book_venue: {
-        Args: {
-          p_credits_required: number
-          p_user_id: string
-          p_venue_id: string
-        }
+        Args: { p_venue_id: string }
         Returns: string
+      }
+      cancel_booking: {
+        Args: { p_booking_id: string }
+        Returns: undefined
+      }
+      issue_access_token: {
+        Args: Record<PropertyKey, never>
+        Returns: { token: string; expires_at: string }[]
+      }
+      check_in: {
+        Args: { p_token: string; p_venue_id: string }
+        Returns: {
+          booking_id: string
+          user_name: string
+          plan_name: string
+          credits_remaining: number | null
+          was_prebooked: boolean
+        }[]
+      }
+      is_venue_partner: {
+        Args: { p_venue_id: string }
+        Returns: boolean
       }
     }
     Enums: {

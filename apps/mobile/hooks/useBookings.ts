@@ -71,7 +71,6 @@ export function useBookings(userId: string | null): BookingsState {
     if (!userId) return { error: "Not logged in" };
 
     const { error: rpcError } = await supabase.rpc("cancel_booking", {
-      p_user_id: userId,
       p_booking_id: bookingId,
     });
 
